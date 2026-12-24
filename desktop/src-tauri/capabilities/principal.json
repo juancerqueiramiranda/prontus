@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "principal",
+  "description": "A tela não recebe nenhum acesso ao computador: tudo o que é do sistema fica no Rust.",
+  "windows": ["principal"],
+  "permissions": []
+}

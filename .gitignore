@@ -5,3 +5,7 @@ dist-unico/
 .env
 .DS_Store
 web/e2e/falha-*.png
+
+# programa
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
