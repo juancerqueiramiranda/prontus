@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: prontus
+  datasource:
+    url: ${PRONTUS_BANCO_URL:jdbc:postgresql://localhost:5432/prontus}
+    username: ${PRONTUS_BANCO_USUARIO:prontus}
+    password: ${PRONTUS_BANCO_SENHA:prontus}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    default-property-inclusion: always
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+  shutdown: graceful
+
+prontus:
+  # Assina a sessão. Em produção é obrigatório: 32 caracteres ou mais, só no servidor.
+  segredo: ${PRONTUS_SEGREDO:}
+  # Só vai pelo HTTPS. Desligue apenas para rodar no próprio computador.
+  cookie-seguro: ${PRONTUS_COOKIE_SEGURO:true}
+  # Primeira conta de admin, criada quando o banco está vazio.
+  admin:
+    nome: ${PRONTUS_ADMIN_NOME:Admin}
+    login: ${PRONTUS_ADMIN_LOGIN:}
+    senha: ${PRONTUS_ADMIN_SENHA:}

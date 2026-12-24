@@ -27,7 +27,7 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
               <div className="sala-porta"><Icone nome="porta" t={108} /></div>
               <div className="sala-texto"><h2>{s.nome}</h2><p>{s.local}</p></div>
               <div className="sala-chamados">
-                {abertos.length ? abertos.map((c) => <Dica key={c.id} texto={`${c.categoria.nome}, há ${haQuanto(c.abertoEm)}`}><a href={`#/fila/${c.id}`} aria-label={`Chamado ${c.id}, ${c.categoria.nome}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={20} /></a></Dica>) : <span><Icone nome="pronto" t={18} />Tudo certo</span>}
+                {abertos.length ? abertos.map((c) => <Dica key={c.id} texto={`${c.categoria.nome}, há ${haQuanto(c.abertoEm)}`}><a href={`#fila-${c.id}`} aria-label={`Chamado ${c.id}, ${c.categoria.nome}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={20} /></a></Dica>) : <span><Icone nome="pronto" t={18} />Tudo certo</span>}
               </div>
               <div className="sala-acoes"><BotaoIcone icone="qr" nome="QR Code da porta" onClick={() => setQr(s)} /><BotaoIcone icone="campainha" nome="Abrir chamado aqui" onClick={() => aoAbrir(s.id)} /></div>
             </li>
@@ -55,7 +55,7 @@ function Placa({ sala, aoFechar }: { sala: Sala; aoFechar: () => void }) {
           <svg viewBox={`-2 -2 ${lado + 4} ${lado + 4}`} role="img" aria-label={`QR Code para abrir chamado em ${sala.nome}`} shapeRendering="crispEdges"><path d={caminho} fill="currentColor" /></svg>
           <h3>{sala.nome}</h3><p>Deu problema aqui? Aponte a câmera.</p>
         </div>
-        <div className="janela-pe"><Botao tipo="suave" icone="link" onClick={() => navigator.clipboard.writeText(endereco).then(() => avisar('Link copiado.'), () => avisar('O navegador não deixou copiar.', 'ruim'))}>Copiar link</Botao><Botao icone="impressora" onClick={() => print()}>Imprimir</Botao></div>
+        <div className="janela-pe"><Botao tipo="suave" icone="link" onClick={() => navigator.clipboard.writeText(endereco).then(() => avisar('Link copiado.'), () => avisar('O navegador não deixou copiar.', 'ruim'))}>Copiar link</Botao>{self === top && <Botao icone="impressora" onClick={() => print()}>Imprimir</Botao>}</div>
       </div>
     </Janela>
   );

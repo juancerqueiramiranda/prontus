@@ -79,7 +79,7 @@ function Linha({ c, marcado, ti }: { c: ChamadoResumo; marcado: boolean; ti: boo
   const sit = SITUACAO[c.status];
   return (
     <li>
-      <a href={`#/fila/${c.id}`} className={`linha${marcado ? ' marcada' : ''}`} aria-current={marcado || undefined}>
+      <a href={`#fila-${c.id}`} className={`linha${marcado ? ' marcada' : ''}`} aria-current={marcado || undefined}>
         <span className={`peca peca-${tom}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={23} />{sit && <i className={`sit sit-${c.status}`}><Icone nome={sit} t={13} /></i>}</span>
         <span className="linha-texto"><strong>{c.sala.nome}<em>{c.categoria.nome}</em></strong><span>{c.descricao}</span></span>
         <span className="linha-lado"><time dateTime={c.abertoEm}>{haQuanto(c.status === 'ENCERRADO' && c.encerradoEm ? c.encerradoEm : c.abertoEm)}</time>

@@ -9,11 +9,11 @@ let texto = ''; let rota: Rota = { tela: 'fila', id: null };
 function ler(): Rota {
   if (location.hash !== texto) {
     texto = location.hash;
-    const [, tela, id] = texto.replace(/^#/, '').split('/');
+    const [tela, id] = texto.replace(/^#/, '').split('-');
     rota = { tela: TELAS.includes(tela as Tela) ? (tela as Tela) : 'fila', id: id && /^\d+$/.test(id) ? Number(id) : null };
   }
   return rota;
 }
 export const useRota = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, ler);
-export const ir = (tela: Tela, id?: number | null) => { location.hash = `/${tela}${id ? `/${id}` : ''}`; };
-export const enderecoDe = (tela: Tela, id?: number) => `${location.href.split('#')[0]}#/${tela}${id ? `/${id}` : ''}`;
+export const ir = (tela: Tela, id?: number | null) => { location.hash = `${tela}${id ? `-${id}` : ''}`; };
+export const enderecoDe = (tela: Tela, id?: number) => `${location.href.split('#')[0]}#${tela}${id ? `-${id}` : ''}`;

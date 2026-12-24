@@ -40,7 +40,7 @@ function Casa({ eu }: { eu: Usuario }) {
   const abrir = useCallback((sala?: number) => setNovo({ sala: sala ?? null }), []);
   const permitida = itens.some((i) => i.tela === rota.tela); const tela: Tela = permitida ? rota.tela : 'fila';
 
-  // O QR Code da porta aponta para #/novo/<sala>: abre o chamado já com a sala escolhida.
+  // O QR Code da porta aponta para #novo-<sala>: abre o chamado já com a sala escolhida.
   useEffect(() => { if (rota.tela === 'novo') { abrir(rota.id ?? undefined); ir('fila'); } }, [rota, abrir]);
   useEffect(() => {
     const ouvir = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setComando(true); } };
@@ -65,7 +65,7 @@ function Casa({ eu }: { eu: Usuario }) {
         <Gota ativo={tela} eixo="y" className="trilha-menu" role="navigation" aria-label="Menu">
           {itens.map((i, n) => (
             <Dica key={i.tela} texto={i.nome} tecla={String(n + 1)} lado="right">
-              <a href={`#/${i.tela}`} data-gota={i.tela} aria-label={i.nome} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={24} />{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
+              <a href={`#${i.tela}`} data-gota={i.tela} aria-label={i.nome} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={24} />{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
             </Dica>
           ))}
         </Gota>
@@ -83,7 +83,7 @@ function Casa({ eu }: { eu: Usuario }) {
       <nav className="barra" aria-label="Menu">
         {itens.length === 1 ? <Botao grande icone="campainha" className="barra-novo" onClick={() => abrir()}>Abrir chamado</Botao> : (
         <Gota ativo={tela} className="barra-menu">
-          {itens.map((i) => <a key={i.tela} href={`#/${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={23} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
+          {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={23} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
         </Gota>
         )}
         <Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} />

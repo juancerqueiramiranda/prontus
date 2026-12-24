@@ -140,6 +140,9 @@ function LinhaDaSala({ c }: { c: Chamado }) {
   const n = repeticoes(c);
   const pontos = [...c.historicoSala.map((v) => ({ ...v, este: false })), { id: c.id, categoria: c.categoria.nome, abertoEm: c.abertoEm, status: c.status, este: true }]
     .filter((v) => dias(v.abertoEm) <= 90).sort((a, b) => a.abertoEm.localeCompare(b.abertoEm));
+  // Chamados do mesmo dia cairiam um em cima do outro: afasta para a esquerda o suficiente para ver todos.
+  const lugar = pontos.map((v) => Math.max(0, 1 - dias(v.abertoEm) / 90) * 100);
+  for (let i = lugar.length - 2; i >= 0; i -= 1) lugar[i] = Math.max(0, Math.min(lugar[i]!, lugar[i + 1]! - 5.5));
   return (
     <div className="linha-sala">
       <div className="linha-sala-topo">
@@ -148,11 +151,11 @@ function LinhaDaSala({ c }: { c: Chamado }) {
           : <span>{pontos.length === 1 ? 'Primeiro chamado' : `${pontos.length} chamados`}</span>}
       </div>
       <div className="trilho">
-        {pontos.map((v) => {
+        {pontos.map((v, i) => {
           const igual = v.categoria === c.categoria.nome;
           return (
             <Dica key={v.id} texto={`${v.categoria}, ${v.este ? 'este chamado' : `há ${haQuanto(v.abertoEm)}`}`} lado="top">
-              <a href={`#/fila/${v.id}`} className={`ponto${igual ? ' igual' : ''}${v.este ? ' este' : ''}`} style={{ left: `${Math.max(0, 1 - dias(v.abertoEm) / 90) * 100}%` }} aria-label={`Chamado ${v.id}, ${v.categoria}`}><Icone nome={iconeDaCategoria(v.categoria)} t={16} /></a>
+              <a href={`#fila-${v.id}`} className={`ponto${igual ? ' igual' : ''}${v.este ? ' este' : ''}`} style={{ left: `${lugar[i]}%` }} aria-label={`Chamado ${v.id}, ${v.categoria}`}><Icone nome={iconeDaCategoria(v.categoria)} t={16} /></a>
             </Dica>
           );
         })}
