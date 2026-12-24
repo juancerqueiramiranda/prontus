@@ -1,0 +1,83 @@
+import { useRef, useState } from 'react';
+import { useCategorias, useChamados, useMudar, useSalas } from '../consultas';
+import { fonte } from '../dados';
+import { estaNaFila, haQuanto, semAcento } from '../dominio';
+import { ir } from '../rota';
+import { tocarCampainha } from '../som';
+import { Botao, BotaoIcone, Janela, avisar } from '../ui/basicos';
+import { Campainha, Icone, iconeDaCategoria } from '../ui/Icone';
+
+const MAX_FOTOS = 3;
+/** Reduz a foto antes de guardar: a do celular costuma ter vários megas. */
+async function encolher(arquivo: File): Promise<string> {
+  const img = await createImageBitmap(arquivo); const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const tela = document.createElement('canvas'); tela.width = Math.round(img.width * escala); tela.height = Math.round(img.height * escala);
+  tela.getContext('2d')!.drawImage(img, 0, 0, tela.width, tela.height); img.close();
+  return tela.toDataURL('image/jpeg', 0.8);
+}
+
+export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | null; aoFechar: () => void }) {
+  const { data: salas = [] } = useSalas(); const { data: categorias = [] } = useCategorias(); const { data: chamados = [] } = useChamados();
+  const [salaId, setSala] = useState<number | null>(salaInicial); const [categoriaId, setCategoria] = useState<number | null>(null);
+  const [usa, setUsa] = useState<boolean | null>(null); const [descricao, setDescricao] = useState(''); const [fotos, setFotos] = useState<string[]>([]);
+  const [busca, setBusca] = useState(''); const [criado, setCriado] = useState<number | null>(null); const arquivo = useRef<HTMLInputElement>(null);
+  const abrir = useMudar(fonte.abrir, (c) => { setCriado(c.id); tocarCampainha(); });
+
+  const ativas = salas.filter((s) => s.ativa); const sala = ativas.find((s) => s.id === salaId); const categoria = categorias.find((k) => k.id === categoriaId);
+  const visiveis = busca ? ativas.filter((s) => semAcento(`${s.nome} ${s.local ?? ''}`).includes(semAcento(busca))) : ativas;
+  const jaAbertos = chamados.filter((c) => c.sala.id === salaId && estaNaFila(c));
+  const falta = !sala ? 'Escolha a sala' : !categoria ? 'Diga o que deu problema' : usa === null ? 'Diga se dá para usar a sala' : !descricao.trim() ? 'Conte o que aconteceu' : null;
+
+  const escolherFotos = async (lista: FileList | null) => {
+    try { const novas = await Promise.all([...(lista ?? [])].slice(0, MAX_FOTOS - fotos.length).map(encolher)); setFotos((f) => [...f, ...novas]); }
+    catch { avisar('Não consegui abrir essa foto. Tente JPG ou PNG.', 'ruim'); }
+    if (arquivo.current) arquivo.current.value = '';
+  };
+  const enviar = () => { if (!falta) abrir.mutate({ salaId: salaId!, categoriaId: categoriaId!, descricao, salaUtilizavel: usa!, fotos }); };
+
+  if (criado) {
+    return (
+      <Janela aberta titulo="Chamado aberto" aoFechar={aoFechar} semTopo>
+        <div className="aberto-ok">
+          <Campainha t={170} tocando /><h2>Chamado {criado} aberto</h2><p>A TI já recebeu. {sala?.nome}, {categoria?.nome.toLowerCase()}.</p>
+          <div><Botao tipo="leve" grande onClick={() => { aoFechar(); ir('fila', criado); }}>Acompanhar</Botao><Botao tipo="leve" grande className="contorno" onClick={aoFechar}>Fechar</Botao></div>
+        </div>
+      </Janela>
+    );
+  }
+  return (
+    <Janela aberta titulo="O que aconteceu?" larga aoFechar={aoFechar}>
+      <div className="novo">
+        <section>
+          <h3>Onde?</h3>
+          {ativas.length > 12 && <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" aria-label="Procurar sala" /></div>}
+          <div className="escolhas-sala" role="radiogroup" aria-label="Sala">
+            {visiveis.map((s) => <button key={s.id} type="button" role="radio" aria-checked={s.id === salaId} onClick={() => setSala(s.id)}><strong>{s.nome}</strong><span>{s.local}</span></button>)}
+          </div>
+          {jaAbertos.length > 0 && <p className="ja-aberto"><Icone nome="alerta" t={17} />Já tem chamado nessa sala: {jaAbertos.map((c) => `${c.categoria.nome.toLowerCase()} (há ${haQuanto(c.abertoEm)})`).join(', ')}.</p>}
+          <h3>O que deu problema?</h3>
+          <div className="escolhas-peca" role="radiogroup" aria-label="O que deu problema">
+            {categorias.map((k) => <button key={k.id} type="button" role="radio" aria-checked={k.id === categoriaId} onClick={() => setCategoria(k.id)}><Icone nome={iconeDaCategoria(k.nome)} t={28} /><span>{k.nome}</span></button>)}
+          </div>
+        </section>
+        <section>
+          <h3>Dá para usar a sala assim?</h3>
+          <div className="escolhas-uso" role="radiogroup" aria-label="Dá para usar a sala assim">
+            <button type="button" role="radio" aria-checked={usa === true} onClick={() => setUsa(true)}><Icone nome="check" t={22} /><strong>Dá</strong><span>Incomoda, mas funciona</span></button>
+            <button type="button" role="radio" aria-checked={usa === false} className="uso-nao" onClick={() => setUsa(false)}><Icone nome="alerta" t={22} /><strong>Não dá</strong><span>Vai para o topo da fila</span></button>
+          </div>
+          <h3>Conte rapidinho</h3>
+          <textarea className="texto-livre" rows={5} maxLength={2000} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: não liga desde cedo, a luz pisca três vezes e apaga." aria-label="O que aconteceu" />
+          {fonte.demonstracao && (
+            <div className="novo-fotos">
+              {fotos.map((f, i) => <span key={i}><img src={f} alt={`Foto ${i + 1}`} /><BotaoIcone icone="x" nome="Tirar foto" onClick={() => setFotos(fotos.filter((_, j) => j !== i))} /></span>)}
+              {fotos.length < MAX_FOTOS && <Botao tipo="suave" icone="foto" onClick={() => arquivo.current?.click()}>{fotos.length ? 'Mais uma foto' : 'Juntar foto'}</Botao>}
+              <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void escolherFotos(e.target.files)} />
+            </div>
+          )}
+        </section>
+      </div>
+      <footer className="novo-pe"><span aria-live="polite">{falta ?? `${sala!.nome}, ${categoria!.nome.toLowerCase()}${usa ? '' : ', urgente'}`}</span><Botao grande icone="campainha" disabled={!!falta || abrir.isPending} onClick={enviar}>Abrir chamado</Botao></footer>
+    </Janela>
+  );
+}

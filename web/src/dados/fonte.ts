@@ -1,0 +1,27 @@
+import type { Acao, Categoria, Chamado, ChamadoResumo, NovoChamado, Perfil, Prioridade, Sala, Usuario } from '../dominio';
+
+export interface PessoaNova { nome: string; login: string; senha: string; perfil: Perfil }
+
+/** De onde vêm os dados: a API de verdade ou a demonstração, que roda só no navegador. */
+export interface Fonte {
+  demonstracao: boolean;
+  eu(): Promise<Usuario | null>;
+  entrar(login: string, senha: string): Promise<Usuario>;
+  sair(): Promise<void>;
+  chamados(): Promise<ChamadoResumo[]>;
+  chamado(id: number): Promise<Chamado>;
+  abrir(novo: NovoChamado): Promise<ChamadoResumo>;
+  agir(id: number, acao: Acao, versao: number, texto?: string): Promise<void>;
+  priorizar(id: number, prioridade: Prioridade, versao: number): Promise<void>;
+  comentar(id: number, texto: string, interno: boolean): Promise<void>;
+  salas(): Promise<Sala[]>;
+  criarSala(nome: string, local: string): Promise<void>;
+  registrarRonda(salaId: number, tudoCerto: boolean): Promise<void>;
+  categorias(): Promise<Categoria[]>;
+  usuarios(): Promise<Usuario[]>;
+  criarUsuario(p: PessoaNova): Promise<void>;
+  mudarUsuario(id: number, mudanca: { perfil?: Perfil; ativo?: boolean }): Promise<void>;
+}
+
+/** Erro com texto pronto para mostrar na tela. */
+export class Aviso extends Error {}
