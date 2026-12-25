@@ -15,7 +15,6 @@ Quando algo quebra em uma sala, alguém avisa por mensagem, outro anota em um pa
 - **Fila por prioridade:** sala que não dá para usar vai para o topo
 - **Histórico da sala:** mostra quando o mesmo defeito já voltou três vezes em 90 dias
 - **Ronda:** a volta diária pelas salas, com um toque para cada uma
-- **QR Code na porta:** quem aponta a câmera já abre o chamado da sala certa
 - **Notas internas** que só a TI vê
 - **Relatórios** de chamados por semana, tempo até ficar pronto e salas com mais problemas
 - **Busca e atalhos de teclado**, tema claro e escuro, telas para o celular

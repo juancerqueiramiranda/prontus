@@ -24,7 +24,10 @@ try {
   await admin.getByLabel('Nome da sala').fill('Sala 7');
   await admin.getByLabel('Bloco ou andar').fill('Bloco A');
   await admin.getByRole('button', { name: 'Criar sala' }).click();
-  await admin.getByRole('heading', { name: 'Sala 7' }).waitFor();
+  // Sala sem problema só aparece na busca.
+  await admin.getByText('Nenhuma sala com problema').waitFor();
+  await admin.getByLabel('Procurar sala').fill('sala 7');
+  await admin.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
 
   await admin.goto(`${SITE}#pessoas`);
   for (const [nome, login, perfil] of [['Marina Alves', 'marina', 'Solicitante'], ['Rafael Dias', 'rafael', 'Técnico']]) {
@@ -47,6 +50,9 @@ try {
   await marina.getByRole('button', { name: 'Acompanhar' }).click();
 
   const rafael = await entrar('rafael', 'senha-de-teste');
+  await rafael.goto(`${SITE}#salas`);
+  await rafael.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
+  await rafael.goto(`${SITE}#fila`);
   await rafael.locator('.linha').first().click();
   await rafael.getByRole('button', { name: 'Assumir' }).click();
   await rafael.getByLabel('Escrever mensagem').fill('Estou indo aí.');
