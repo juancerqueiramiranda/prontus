@@ -1,10 +1,10 @@
 /*
-  O corpo do Prontus é cinza, como um aparelho de mesa. A cor é informação:
+  O verde é a marca e tem lugar certo: o menu inteiro, a campainha, o botão principal e o que
+  está escolhido. A área de trabalho é neutra, para o chamado aparecer. As outras cores são aviso:
     vermelho  a sala está parada
     amarelo   está esperando alguma coisa
     azul      tem alguém fazendo
-    verde     está pronto (e a logo, porque o nome é esse)
-  Se uma coisa não diz uma destas quatro, ela fica em cinza ou em tinta.
+  O verde de pronto é mais claro que o da marca e vem sempre com o ícone e a palavra.
 */
 :root {
   --fundo: #eaebee;
@@ -16,12 +16,18 @@
   --tinta: #1a1b1f;
   --suave: #5c5f69;
 
-  --acao: #1f2025;
-  --acao-passa: #3a3c44;
-  --na-acao: #fff;
-
   --marca: #0f4232;
   --campainha: #0f4232;
+  --menu: #0f4232;
+  --no-menu: #fff;
+  --no-menu-suave: #b9d3c8;
+  --menu-botao: #dcf3e6;
+  --menu-botao-passa: #fff;
+  --verde: #14694a;
+  --acao: #0f4232;
+  --acao-passa: #1a5c47;
+  --na-acao: #fff;
+
   --pronto: #177a51;
   --pronto-passa: #126542;
   --pronto-texto: #11623f;
@@ -62,11 +68,13 @@
   --tinta: #f0f1f3;
   --suave: #a3a7b2;
 
-  --acao: #f0f1f3;
-  --acao-passa: #fff;
-  --na-acao: #17181b;
-
   --campainha: #35a077;
+  --menu: #0e3b2d;
+  --no-menu-suave: #a9c7bb;
+  --verde: #45b487;
+  --acao: #1a6d4d;
+  --acao-passa: #1f7d59;
+  --na-acao: #fff;
 
   --pronto: #46bd86;
   --pronto-passa: #5fd09c;

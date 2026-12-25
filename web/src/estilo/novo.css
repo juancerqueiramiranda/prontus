@@ -6,6 +6,7 @@
 .novo [role="radio"]:hover { box-shadow: inset 0 0 0 1px var(--borda); }
 .novo [role="radio"]:active { transform: scale(.97); }
 .novo [role="radio"][aria-checked="true"] { background: var(--acao); box-shadow: none; color: var(--na-acao); }
+.novo [role="radio"][aria-checked="true"] span { opacity: .9; }
 .novo .uso-nao[aria-checked="true"] { background: var(--parada); color: #fff; }
 :root[data-tema="escuro"] .novo .uso-nao[aria-checked="true"] { color: #2b0a03; }
 
