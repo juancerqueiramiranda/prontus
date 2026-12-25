@@ -38,9 +38,56 @@ Quando algo quebra em uma sala, alguém avisa por mensagem, outro anota em um pa
 | Programa | Tauri (Rust) |
 | Testes | JUnit e Testcontainers na API, Vitest nas telas e um teste com as duas partes juntas |
 
+## Como instalar
+
+### No Windows
+
+Baixe o `Prontus-Setup.exe` em [Releases](https://github.com/juancerqueiramiranda/prontus/releases/latest) e abra. Não precisa ser administrador. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**. O programa abre a demonstração, com dados guardados só no seu computador.
+
+### No seu computador, com a API e o banco
+
+Você precisa do [Docker](https://docs.docker.com/get-docker/) e do [Node.js](https://nodejs.org) 22 ou mais novo.
+
+```
+git clone https://github.com/juancerqueiramiranda/prontus.git
+cd prontus
+docker compose up -d
+cd web
+npm ci
+npm run dev:api
+```
+
+Abra http://localhost:5173 e entre com o usuário `admin` e a senha `prontus-local`. Essa conta só existe no seu computador. A primeira vez demora alguns minutos, porque o Docker baixa e monta tudo.
+
+Para ver só as telas, com dados de exemplo e sem Docker, use `npm run dev` no lugar do último comando. Para desligar e apagar o banco local, use `docker compose down -v` na pasta do projeto.
+
+### Testes
+
+| Onde | Comando | Precisa de |
+| --- | --- | --- |
+| `web/` | `npm test` | Node.js |
+| `api/` | `mvn verify` | Java 21, Maven e Docker ligado |
+
+### Para publicar
+
+A API lê estas variáveis do servidor. Nenhuma delas fica no repositório.
+
+| Variável | Para que serve |
+| --- | --- |
+| `PRONTUS_SEGREDO` | Assina as sessões. Use 32 caracteres aleatórios ou mais |
+| `PRONTUS_ADMIN_LOGIN` e `PRONTUS_ADMIN_SENHA` | Criam o primeiro admin quando o banco está vazio. Depois disso, a senha muda em **Sua conta > Trocar senha** |
+| `PRONTUS_BANCO_URL`, `PRONTUS_BANCO_USUARIO` e `PRONTUS_BANCO_SENHA` | Endereço e acesso do PostgreSQL |
+
+Na Vercel com a Neon, `SPRING_PROFILES_ACTIVE=vercel` usa as variáveis do banco que a integração já cria, e `VITE_FONTE=api` liga o site à API.
+
 ## Segurança
 
-As permissões são conferidas na API, e não só na tela. A sessão fica em um cookie que o JavaScript não lê, e bloquear uma pessoa vale na hora. O histórico de um chamado não pode ser editado nem apagado: o próprio banco recusa.
+- As permissões são conferidas na API, e não só na tela
+- A sessão fica em um cookie que o JavaScript não lê. Bloquear uma pessoa ou trocar a senha derruba as sessões antigas na hora
+- Senha errada demais faz esperar, sem deixar que um estranho tranque a conta de outra pessoa
+- O cadastro é aberto, então há um teto por hora de contas, chamados e mensagens
+- O site só carrega scripts dele mesmo e não abre dentro de outra página
+- O histórico de um chamado não pode ser editado nem apagado: o próprio banco recusa
 
 ## Estrutura
 
