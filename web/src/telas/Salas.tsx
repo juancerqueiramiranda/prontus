@@ -2,26 +2,33 @@ import qrcode from 'qrcode-generator';
 import { useMemo, useState } from 'react';
 import { useChamados, useEu, useMudar, useSalas } from '../consultas';
 import { fonte } from '../dados';
-import { estaNaFila, haQuanto, semAcento, type Sala } from '../dominio';
+import { estaNaFila, haQuanto, semAcento, type ChamadoResumo, type Sala } from '../dominio';
 import { enderecoDe } from '../rota';
 import { Botao, BotaoIcone, Campo, Dica, Janela, Vazio, avisar } from '../ui/basicos';
 import { Campainha, Icone, iconeDaCategoria } from '../ui/Icone';
 
 export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
-  const eu = useEu(); const { data: salas = [], isPending } = useSalas(); const { data: chamados = [] } = useChamados();
+  const eu = useEu(); const { data: salas = [], isPending } = useSalas(); const { data: chamados = [], isPending: carregando } = useChamados();
   const [qr, setQr] = useState<Sala | null>(null); const [nova, setNova] = useState(false); const [busca, setBusca] = useState('');
-  const lista = salas.filter((s) => s.ativa && semAcento(`${s.nome} ${s.local ?? ''}`).includes(semAcento(busca)));
+  const abertosDe = new Map<number, ChamadoResumo[]>();
+  for (const c of chamados) if (estaNaFila(c)) abertosDe.set(c.sala.id, [...(abertosDe.get(c.sala.id) ?? []), c]);
+  const parou = (s: Sala) => !!abertosDe.get(s.id)?.some((c) => c.prioridade === 'URGENTE');
+  // Sem busca, só quem tem chamado em aberto. A busca acha qualquer sala.
+  const procura = semAcento(busca.trim());
+  const lista = salas
+    .filter((s) => s.ativa && (procura ? semAcento(`${s.nome} ${s.local ?? ''}`).includes(procura) : abertosDe.has(s.id)))
+    .sort((a, b) => Number(parou(b)) - Number(parou(a)));
   return (
     <section className="painel pagina">
       <header className="pagina-topo">
-        <div><h1>Salas</h1><p>Cole o QR Code na porta: quem apontar a câmera já abre o chamado da sala certa.</p></div>
+        <div><h1>Salas com problema</h1><p>Só aparecem as salas com chamado em aberto. Para achar outra, use a busca.</p></div>
         <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" aria-label="Procurar sala" /></div>
         {eu.perfil === 'ADMIN' && <Botao icone="mais" onClick={() => setNova(true)}>Nova sala</Botao>}
       </header>
-      {!isPending && !lista.length && <Vazio icone="porta" titulo="Nenhuma sala com esse nome" />}
+      {!isPending && !carregando && !lista.length && <Vazio icone={procura ? 'porta' : 'pronto'} titulo={procura ? 'Nenhuma sala com esse nome' : 'Nenhuma sala com problema'} />}
       <ul className="salas">
         {lista.map((s) => {
-          const abertos = chamados.filter((c) => c.sala.id === s.id && estaNaFila(c)); const parada = abertos.some((c) => c.prioridade === 'URGENTE');
+          const abertos = abertosDe.get(s.id) ?? []; const parada = parou(s);
           return (
             <li key={s.id} className={`sala${parada ? ' sala-parada' : abertos.length ? ' sala-aviso' : ''}`}>
               <div className="sala-porta"><Icone nome="porta" t={108} /></div>
