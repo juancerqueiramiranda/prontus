@@ -26,9 +26,19 @@ const POR_CATEGORIA: Record<string, NomeIcone> = {
 };
 export const iconeDaCategoria = (nome: string): NomeIcone => POR_CATEGORIA[nome] ?? 'outro';
 
-/** A campainha da logo, com o botão solto para poder ser apertado. */
-export function Campainha({ t = 28, tocando = false }: { t?: number; tocando?: boolean }) {
+/** Um arco em volta da campainha, de um lado (-1) ou do outro (1). */
+const arco = (raio: number, lado: 1 | -1) => {
+  const ponto = (graus: number) => { const a = (graus * Math.PI) / 180; return `${(60 + lado * raio * Math.cos(a)).toFixed(1)} ${(78 - raio * Math.sin(a)).toFixed(1)}`; };
+  return `M${ponto(16)}A${raio} ${raio} 0 0 ${lado > 0 ? 0 : 1} ${ponto(52)}`;
+};
+const ONDAS = [65, 77, 89].map((raio) => arco(raio, -1) + arco(raio, 1));
+
+/** A campainha da logo, com o botão solto para poder ser apertado. Com ondas, o som aparece saindo dela. */
+export function Campainha({ t = 28, tocando = false, ondas = false }: { t?: number; tocando?: boolean; ondas?: boolean }) {
   return (
-    <svg className={`campainha${tocando ? ' tocando' : ''}`} width={t} height={(t * 104) / 120} viewBox="0 0 120 104" fill="currentColor" aria-hidden="true">{LOGO}</svg>
+    <svg className={`campainha${tocando ? ' tocando' : ''}`} width={t} height={(t * 104) / 120} viewBox="0 0 120 104" fill="currentColor" aria-hidden="true">
+      {ondas && <g className="campainha-ondas">{ONDAS.map((d, i) => <path key={d} d={d} style={{ animationDelay: `${110 + i * 90}ms` }} />)}</g>}
+      {LOGO}
+    </svg>
   );
 }

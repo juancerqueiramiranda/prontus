@@ -6,10 +6,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './estilo/index.css';
+import { Abertura, temAbertura } from './telas/Abertura';
 import { aplicarTema } from './tema';
 
 aplicarTema();
+const comAbertura = temAbertura();
 const consultas = new QueryClient({ defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: true } } });
 createRoot(document.getElementById('raiz')!).render(
-  <StrictMode><QueryClientProvider client={consultas}><Tooltip.Provider delay={250} closeDelay={60}><App /></Tooltip.Provider></QueryClientProvider></StrictMode>,
+  <StrictMode><QueryClientProvider client={consultas}><Tooltip.Provider delay={250} closeDelay={60}><App />{comAbertura && <Abertura />}</Tooltip.Provider></QueryClientProvider></StrictMode>,
 );

@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:api": "vite --mode api",
     "build": "tsc --noEmit && vite build",
+    "build:programa": "tsc --noEmit && vite build --mode programa",
     "build:unico": "tsc --noEmit && vite build --mode unico",
     "preview": "vite preview",
     "test": "vitest run"

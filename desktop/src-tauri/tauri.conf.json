@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "br.com.prontus.programa",
   "build": {
-    "beforeDevCommand": { "script": "npm run dev", "cwd": "../../web" },
+    "beforeDevCommand": { "script": "npm run dev -- --mode programa", "cwd": "../../web" },
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": { "script": "npm run build", "cwd": "../../web" },
+    "beforeBuildCommand": { "script": "npm run build:programa", "cwd": "../../web" },
     "frontendDist": "../../web/dist"
   },
   "app": {
@@ -19,7 +19,7 @@
         "minWidth": 380,
         "minHeight": 600,
         "center": true,
-        "backgroundColor": "#eaebee"
+        "backgroundColor": "#0f4232"
       }
     ],
     "security": {
