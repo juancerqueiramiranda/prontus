@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMudar } from '../consultas';
-import { fonte } from '../dados';
+import { abrirDemonstracao, fonte, sairDaDemonstracao, visitando } from '../dados';
 import { NOME_PERFIL, primeiroNome, type Perfil } from '../dominio';
 import { tocarCampainha } from '../som';
 import { Avatar, avisar, Botao, Campo } from '../ui/basicos';
+import { Icone } from '../ui/Icone';
 import { MarcaGrande } from '../ui/MarcaGrande';
 
 const EXEMPLOS: { id: number; nome: string; login: string; perfil: Perfil; faz: string }[] = [
@@ -24,10 +25,10 @@ export function Entrar() {
       </section>
       <section className="entrar-porta">
         <div>
-          <h2>{nova ? 'Criar conta' : 'Entrar'}</h2>
+          <h2>{visitando ? 'Demonstração' : nova ? 'Criar conta' : 'Entrar'}</h2>
           {fonte.demonstracao && !nova && (
             <div className="exemplos">
-              <p>Demonstração: escolha quem você quer ser.</p>
+              <p>{visitando ? 'Escolha quem você quer ser. Dá para trocar depois.' : 'Demonstração: escolha quem você quer ser.'}</p>
               {EXEMPLOS.map((p) => (
                 <button key={p.id} type="button" onClick={() => entrar.mutate({ login: p.login, senha: 'demo' })}>
                   <Avatar pessoa={p} t={36} dica={false} /><span><strong>{primeiroNome(p.nome)}</strong>{NOME_PERFIL[p.perfil]}, {p.faz}</span>
@@ -35,12 +36,15 @@ export function Entrar() {
               ))}
             </div>
           )}
+          {visitando ? <div className="entrar-troca"><span>Nada daqui vai para o sistema de verdade.</span><Botao tipo="suave" onClick={sairDaDemonstracao}>Voltar para a entrada</Botao></div> : <>
           {fonte.demonstracao && !nova && <p className="ou">Ou entre com usuário e senha</p>}
           {nova ? <NovaConta /> : <ComSenha entrando={entrar.isPending} aoEntrar={(login, senha) => entrar.mutate({ login, senha })} />}
           <div className="entrar-troca">
             <span>{nova ? 'Já tem conta?' : 'Primeira vez aqui?'}</span>
             <Botao tipo="suave" onClick={() => setNova(!nova)}>{nova ? 'Voltar para a entrada' : 'Criar conta'}</Botao>
           </div>
+          {!fonte.demonstracao && !nova && <button type="button" className="testar" onClick={abrirDemonstracao}><Icone nome="olho" t={22} /><span><strong>Testar sem criar conta</strong>Veja como solicitante, técnico ou admin, com dados de exemplo</span></button>}
+          </>}
         </div>
       </section>
     </main>

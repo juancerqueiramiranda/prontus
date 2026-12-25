@@ -1,15 +1,15 @@
 import {
-  DESTINO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, ehDaTI, estaNaFila, primeiroNome,
-  type Categoria, type Chamado, type ChamadoResumo, type Evento, type Prioridade, type Sala, type Status, type Usuario,
+  DESTINO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, daquiA, ehDaTI, estaNaFila, primeiroNome,
+  type Ajustes, type Categoria, type Chamado, type ChamadoResumo, type Evento, type Prioridade, type Sala, type Status, type Usuario,
 } from '../dominio';
 import { chaveDaSala, conferir, localDe } from '../lugares';
 import { Aviso, type Fonte } from './fonte';
 
 // Demonstração: as mesmas regras da API, com os dados guardados só neste navegador.
 type Guardado = Omit<Chamado, 'historicoSala'>;
-interface Banco { usuarios: Usuario[]; salas: Sala[]; categorias: Categoria[]; chamados: Guardado[]; sessao: number | null; seq: number }
+interface Banco { usuarios: Usuario[]; salas: Sala[]; categorias: Categoria[]; chamados: Guardado[]; ajustes: Ajustes; sessao: number | null; seq: number }
 
-const CHAVE = 'prontus-demo-2';
+const CHAVE = 'prontus-demo-3';
 const MIN = 60_000; const H = 60 * MIN; const D = 24 * H;
 
 function semear(): Banco {
@@ -32,14 +32,16 @@ function semear(): Banco {
   let ev = 1; let co = 1;
 
   type Semente = {
-    id: number; sala: number; cat: number; de: number; tec?: number; desc: string; usa: boolean; pri: Prioridade; st: Status; t: number;
+    id: number; sala: number; cat: number; de: number; tec?: number; desc: string; usa: boolean; pri: Prioridade; /** Daqui a quantos dias. */ prazo?: number; st: Status; t: number;
     conversa?: [number, number, string, boolean?][];
   };
   const montar = (s: Semente): Guardado => {
     const abertoEm = ha(s.t);
     const eventos: Evento[] = [{ id: ev++, autor: p(s.de), campo: 'status', de: null, para: 'Aberto', em: abertoEm }];
     const passo = (para: Status, fracao: number, autor: number) => eventos.push({ id: ev++, autor: p(autor), campo: 'status', de: null, para: NOME_STATUS[para], em: ha(s.t * fracao) });
-    if (s.tec) passo('EM_ANDAMENTO', 0.95, s.tec);
+    // Aberto e já com técnico é o que foi designado e ainda não começou.
+    if (s.tec && s.st === 'ABERTO') eventos.push({ id: ev++, autor: p(3), campo: 'tecnico', de: null, para: p(s.tec).nome, em: ha(s.t * 0.9) });
+    if (s.tec && s.st !== 'ABERTO') passo('EM_ANDAMENTO', 0.95, s.tec);
     if (s.st === 'AGUARDANDO') passo('AGUARDANDO', 0.5, s.tec!);
     const feito = s.st === 'PRONTO' || s.st === 'ENCERRADO';
     if (feito) passo('PRONTO', s.st === 'PRONTO' ? 0.2 : 0.97, s.tec!);
@@ -47,7 +49,7 @@ function semear(): Banco {
     const sala = salas[s.sala - 1]!;
     return {
       id: s.id, sala: { id: sala.id, tipo: sala.tipo, nome: sala.nome, local: sala.local }, categoria: categorias[s.cat - 1]!, solicitante: p(s.de), tecnico: s.tec ? p(s.tec) : null,
-      descricao: s.desc, salaUtilizavel: s.usa, prioridade: s.pri, status: s.st, abertoEm,
+      descricao: s.desc, salaUtilizavel: s.usa, prioridade: s.pri, prazo: s.prazo === undefined ? null : daquiA(s.prazo), status: s.st, abertoEm, ultimaFala: null,
       prontoEm: feito ? ha(s.t * (s.st === 'PRONTO' ? 0.2 : 0.97)) : null, encerradoEm: s.st === 'ENCERRADO' ? ha(s.t * 0.96) : null, versao: 0,
       comentarios: (s.conversa ?? []).map(([autor, t, texto, interno]) => ({ id: co++, autor: p(autor), texto, interno: !!interno, em: ha(t) })),
       eventos, fotos: [],
@@ -58,11 +60,12 @@ function semear(): Banco {
     { id: 147, sala: 3, cat: 1, de: 1, desc: 'Não liga desde cedo. A luz do aparelho pisca três vezes e apaga. A turma das 14h são 40 pessoas.', usa: false, pri: 'URGENTE', st: 'ABERTO', t: 40 * MIN },
     { id: 145, sala: 4, cat: 3, de: 5, tec: 2, desc: 'Nenhum computador do laboratório conecta. O Wi-Fi aparece, mas não abre nada.', usa: false, pri: 'URGENTE', st: 'EM_ANDAMENTO', t: 2 * H,
       conversa: [[2, 95 * MIN, 'Estou indo aí ver.'], [2, 70 * MIN, 'O switch do rack está sem energia. Testei outra tomada e voltou metade das portas.', true], [5, 50 * MIN, 'Aqui já voltaram uns 10 computadores.']] },
-    { id: 136, sala: 5, cat: 6, de: 5, tec: 4, desc: 'Chiado na caixa da esquerda quando o microfone está ligado.', usa: true, pri: 'NORMAL', st: 'AGUARDANDO', t: 3 * D,
+    { id: 136, sala: 5, cat: 6, de: 5, tec: 4, desc: 'Chiado na caixa da esquerda quando o microfone está ligado.', usa: true, pri: 'NORMAL', prazo: 3, st: 'AGUARDANDO', t: 3 * D,
       conversa: [[4, 2 * D, 'O cabo está com mau contato. Pedi um novo, chega na segunda.']] },
-    { id: 139, sala: 2, cat: 2, de: 1, tec: 2, desc: 'A imagem sai amarelada desde a semana passada. Já troquei o cabo e continua igual. Dá para dar aula, mas os slides com foto ficam ruins.', usa: true, pri: 'NORMAL', st: 'EM_ANDAMENTO', t: 27 * H,
+    { id: 139, sala: 2, cat: 2, de: 1, tec: 2, desc: 'A imagem sai amarelada desde a semana passada. Já troquei o cabo e continua igual. Dá para dar aula, mas os slides com foto ficam ruins.', usa: true, pri: 'NORMAL', prazo: 0, st: 'EM_ANDAMENTO', t: 27 * H,
       conversa: [[2, 25 * H, 'Vou levar uma lâmpada reserva para testar.'], [1, 24 * H, 'Obrigada! A sala fica livre depois das 17h.']] },
     { id: 141, sala: 6, cat: 5, de: 5, desc: 'Puxa duas folhas de vez e trava. Acontece mais com papel reciclado.', usa: true, pri: 'NORMAL', st: 'ABERTO', t: 22 * H },
+    { id: 138, sala: 8, cat: 3, de: 5, tec: 4, desc: 'O telefone da mesa 2 está sem linha desde segunda.', usa: true, pri: 'NORMAL', prazo: -1, st: 'ABERTO', t: 2 * D },
     { id: 143, sala: 1, cat: 4, de: 1, desc: 'O teclado do computador do professor está sem a tecla E.', usa: true, pri: 'BAIXA', st: 'ABERTO', t: 5 * H },
     { id: 142, sala: 7, cat: 7, de: 1, tec: 4, desc: 'Duas lâmpadas queimadas perto das mesas de estudo.', usa: true, pri: 'NORMAL', st: 'PRONTO', t: 20 * H, conversa: [[4, 4 * H, 'Troquei as duas lâmpadas e limpei a luminária.']] },
     { id: 131, sala: 2, cat: 2, de: 5, tec: 2, desc: 'Projetor desligando sozinho no meio da aula.', usa: false, pri: 'URGENTE', st: 'ENCERRADO', t: 19 * D },
@@ -75,7 +78,7 @@ function semear(): Banco {
     { id: 113, sala: 5, cat: 7, de: 1, tec: 4, desc: 'Refletor do palco apagado.', usa: true, pri: 'NORMAL', st: 'ENCERRADO', t: 58 * D },
     { id: 104, sala: 1, cat: 8, de: 1, tec: 4, desc: 'Porta do armário solta.', usa: true, pri: 'BAIXA', st: 'ENCERRADO', t: 74 * D },
   ] satisfies Semente[]).map(montar);
-  return { usuarios, salas, categorias, chamados, sessao: null, seq: 5000 };
+  return { usuarios, salas, categorias, chamados, ajustes: { timeDeTi: true }, sessao: null, seq: 5000 };
 }
 
 let banco: Banco;
@@ -115,7 +118,10 @@ export const fonteDemo: Fonte = {
   sair: () => depois(() => { banco.sessao = null; gravar(); }),
   redefinirSenha: () => depois(() => { throw new Aviso('Na demonstração não há senha para redefinir.'); }),
   trocarSenha: () => depois(() => { throw new Aviso('Na demonstração não há senha para trocar.'); }),
-  chamados: () => depois(() => { const u = eu(); return banco.chamados.filter((c) => ehDaTI(u) || c.solicitante.id === u.id).map(resumir); }),
+  chamados: () => depois(() => {
+    const u = eu(); const deOutros = (c: Guardado) => c.comentarios.filter((x) => x.autor.id !== u.id && (ehDaTI(u) || !x.interno)).at(-1)?.id ?? null;
+    return banco.chamados.filter((c) => ehDaTI(u) || c.solicitante.id === u.id).map((c) => ({ ...resumir(c), ultimaFala: deOutros(c) }));
+  }),
   chamado: (id) => depois(() => {
     const c = achar(id); const ti = ehDaTI(eu()); const corte = Date.now() - 90 * D;
     return {
@@ -129,7 +135,7 @@ export const fonteDemo: Fonte = {
     const c: Guardado = {
       id: Math.max(...banco.chamados.map((x) => x.id)) + 1, sala: { id: sala.id, tipo: sala.tipo, nome: sala.nome, local: sala.local },
       categoria: banco.categorias.find((x) => x.id === n.categoriaId)!, solicitante: pessoa(u), tecnico: null, descricao: n.descricao.trim(),
-      salaUtilizavel: n.salaUtilizavel, prioridade: n.salaUtilizavel ? 'NORMAL' : 'URGENTE', status: 'ABERTO', abertoEm: agora, prontoEm: null,
+      salaUtilizavel: n.salaUtilizavel, prioridade: n.salaUtilizavel ? 'NORMAL' : 'URGENTE', prazo: null, ultimaFala: null, status: 'ABERTO', abertoEm: agora, prontoEm: null,
       encerradoEm: null, versao: 0, comentarios: [], eventos: [], fotos: n.fotos,
     };
     anotar(c, 'status', null, 'Aberto'); banco.chamados.push(c); gravar(); return resumir(c);
@@ -145,9 +151,18 @@ export const fonteDemo: Fonte = {
     if (texto?.trim()) c.comentarios.push({ id: banco.seq++, autor: pessoa(u), texto: texto.trim(), interno: false, em: new Date(Date.now() + 1).toISOString() });
     gravar();
   }),
-  priorizar: (id, prioridade, versao) => depois(() => {
-    const c = achar(id); conferirVersao(c, versao); if (c.prioridade === prioridade) return;
-    anotar(c, 'prioridade', NOME_PRIORIDADE[c.prioridade], NOME_PRIORIDADE[prioridade]); c.prioridade = prioridade; c.versao += 1; gravar();
+  priorizar: (id, prioridade, prazo, versao) => depois(() => {
+    const c = achar(id); conferirVersao(c, versao); if (c.prioridade === prioridade && c.prazo === prazo) return;
+    if (prazo && (prazo < daquiA(0) || prazo > daquiA(365))) throw new Aviso('Escolha um dia de hoje até daqui a um ano.');
+    if (prazo) anotar(c, 'prazo', c.prazo, prazo); else anotar(c, 'prioridade', NOME_PRIORIDADE[c.prioridade], NOME_PRIORIDADE[prioridade]);
+    c.prioridade = prioridade; c.prazo = prazo; c.versao += 1; gravar();
+  }),
+  designar: (id, tecnicoId, versao) => depois(() => {
+    const c = achar(id); conferirVersao(c, versao); const novo = banco.usuarios.find((u) => u.id === tecnicoId && u.ativo && ehDaTI(u)) ?? null;
+    if (!banco.ajustes.timeDeTi) throw new Aviso('O time de TI está desligado. O admin liga em Pessoas.');
+    if (!estaNaFila(c) || (!novo && c.status !== 'ABERTO')) throw new Aviso('Esta ação não vale mais para este chamado.');
+    if (c.tecnico?.id === novo?.id) return;
+    anotar(c, 'tecnico', c.tecnico?.nome ?? null, novo?.nome ?? null); c.tecnico = novo && pessoa(novo); c.versao += 1; gravar();
   }),
   comentar: (id, texto, interno) => depois(() => {
     const c = achar(id); const u = eu();
@@ -174,6 +189,9 @@ export const fonteDemo: Fonte = {
     gravar();
   }),
   registrarRonda: (id, tudoCerto) => depois(() => { banco.salas.find((s) => s.id === id)!.ronda = { em: new Date().toISOString(), por: eu().nome, tudoCerto }; gravar(); }),
+  ajustes: () => depois(() => banco.ajustes),
+  mudarAjustes: (a) => depois(() => { banco.ajustes = a; gravar(); }),
+  equipe: () => depois(() => banco.usuarios.filter((u) => u.ativo && ehDaTI(u)).map(pessoa).sort((a, b) => a.nome.localeCompare(b.nome))),
   categorias: () => depois(() => banco.categorias),
   usuarios: () => depois(() => banco.usuarios),
   criarUsuario: (n) => depois(() => {

@@ -11,6 +11,10 @@
 .entrar form { display: grid; gap: 10px; }
 .entrar form .botao { margin-top: 6px; }
 .entrar-troca { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; color: var(--suave); }
+.testar { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 22px; padding: 14px 16px; border-radius: 14px; background: var(--caixa); color: var(--suave); font-size: 13.5px; line-height: 1.4; text-align: left; transition: background .16s; }
+.testar:hover { background: var(--realce); }
+.testar .icone { flex: none; color: var(--verde); }
+.testar strong { display: block; color: var(--tinta); font-weight: 600; font-size: 15px; }
 .ou { margin: 24px 0 12px; color: var(--suave); }
 .exemplos { display: grid; gap: 8px; }
 .exemplos p { margin-bottom: 4px; color: var(--suave); }

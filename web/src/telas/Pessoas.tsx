@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Switch } from '@base-ui/react/switch';
 import { useState } from 'react';
-import { useEu, useMudar, useUsuarios } from '../consultas';
+import { useAjustes, useEu, useMudar, useUsuarios } from '../consultas';
 import { fonte } from '../dados';
 import { NOME_PERFIL, primeiroNome, type Perfil, type Usuario } from '../dominio';
 import { Avatar, Botao, Campo, Dica, Janela, avisar } from '../ui/basicos';
@@ -15,6 +15,7 @@ export function Pessoas() {
   return (
     <section className="painel pagina">
       <header className="pagina-topo"><div><h1>Pessoas</h1><p>Só quem está aqui consegue entrar.</p></div><Botao icone="mais" onClick={() => setNova(true)}>Nova pessoa</Botao></header>
+      <TimeDeTi />
       <ul className="pessoas">
         {data.map((u) => (
           <li key={u.id} className={u.ativo ? '' : 'sem-acesso'}>
@@ -32,6 +33,18 @@ export function Pessoas() {
       {nova && <NovaPessoa aoFechar={() => setNova(false)} />}
       {esqueceu && <RedefinirSenha pessoa={esqueceu} aoFechar={() => setEsqueceu(null)} />}
     </section>
+  );
+}
+/** Desligado, cada técnico só assume para si. Ligado, a equipe designa e passa chamado de um para o outro. */
+function TimeDeTi() {
+  const { data } = useAjustes();
+  const mudar = useMudar((timeDeTi: boolean) => fonte.mudarAjustes({ timeDeTi }), (_r, ligado) => avisar(ligado ? 'Time de TI ligado.' : 'Time de TI desligado.'));
+  return (
+    <div className="time-de-ti">
+      <span className="peca"><Icone nome="pessoas" t={22} peso="duo" /></span>
+      <div><strong>Time de TI</strong><p>{data?.timeDeTi ? 'Técnicos e admins designam quem cuida de cada chamado e passam de um para o outro.' : 'Ligue se a TI é uma equipe. Ela passa a designar quem cuida de cada chamado.'}</p></div>
+      <Switch.Root className="chave" checked={!!data?.timeDeTi} disabled={!data || mudar.isPending} aria-label="Time de TI" onCheckedChange={(v) => mudar.mutate(v)}><Switch.Thumb className="chave-bola" /></Switch.Root>
+    </div>
   );
 }
 function RedefinirSenha({ pessoa, aoFechar }: { pessoa: Usuario; aoFechar: () => void }) {

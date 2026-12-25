@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
+import { useAvisosLigados } from './avisos';
 import { Aviso, fonte } from './dados';
 import type { Sala, Usuario } from './dominio';
 import { ordemDasSalas } from './lugares';
@@ -9,10 +10,13 @@ export const Sessao = createContext<Usuario | null>(null);
 export const useEu = () => useContext(Sessao)!;
 
 const vivo = { refetchInterval: fonte.demonstracao ? (false as const) : 15_000 };
-export const useChamados = () => useQuery({ queryKey: ['chamados'], queryFn: fonte.chamados, ...vivo });
+/** Com a aba escondida, só continua procurando novidade para quem ligou os avisos do navegador. */
+export const useChamados = () => { const avisos = useAvisosLigados(); return useQuery({ queryKey: ['chamados'], queryFn: fonte.chamados, ...vivo, refetchIntervalInBackground: avisos }); };
 export const useChamado = (id: number) => useQuery({ queryKey: ['chamado', id], queryFn: () => fonte.chamado(id), retry: false, ...vivo });
 const emOrdem = (salas: Sala[]) => [...salas].sort(ordemDasSalas);
 export const useSalas = () => useQuery({ queryKey: ['salas'], queryFn: fonte.salas, select: emOrdem });
+export const useAjustes = () => useQuery({ queryKey: ['ajustes'], queryFn: fonte.ajustes });
+export const useEquipe = (ligada: boolean) => useQuery({ queryKey: ['equipe'], queryFn: fonte.equipe, enabled: ligada });
 export const useCategorias = () => useQuery({ queryKey: ['categorias'], queryFn: fonte.categorias, staleTime: Infinity });
 export const useUsuarios = () => useQuery({ queryKey: ['usuarios'], queryFn: fonte.usuarios });
 

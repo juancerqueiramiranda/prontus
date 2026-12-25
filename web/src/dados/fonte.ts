@@ -1,4 +1,4 @@
-import type { Acao, Categoria, Chamado, ChamadoResumo, NovoChamado, Perfil, Prioridade, Sala, TipoDeLugar, Usuario } from '../dominio';
+import type { Acao, Ajustes, Categoria, Chamado, ChamadoResumo, NovoChamado, Perfil, Pessoa, Prioridade, Sala, TipoDeLugar, Usuario } from '../dominio';
 import type { SalaNova } from '../lugares';
 
 export interface PessoaNova { nome: string; login: string; senha: string; perfil: Perfil }
@@ -17,7 +17,10 @@ export interface Fonte {
   chamado(id: number): Promise<Chamado>;
   abrir(novo: NovoChamado): Promise<ChamadoResumo>;
   agir(id: number, acao: Acao, versao: number, texto?: string): Promise<void>;
-  priorizar(id: number, prioridade: Prioridade, versao: number): Promise<void>;
+  /** O prazo é o dia combinado, e só vale com a prioridade normal. */
+  priorizar(id: number, prioridade: Prioridade, prazo: string | null, versao: number): Promise<void>;
+  /** Diz quem cuida do chamado. Só com o time de TI ligado. */
+  designar(id: number, tecnicoId: number | null, versao: number): Promise<void>;
   comentar(id: number, texto: string, interno: boolean): Promise<void>;
   salas(): Promise<Sala[]>;
   /** Cria uma ou centenas. As que já existem no mesmo lugar são puladas. */
@@ -27,6 +30,10 @@ export interface Fonte {
   /** As que já tiveram chamado saem das telas, mas o histórico fica. */
   apagarSalas(ids: number[]): Promise<void>;
   registrarRonda(salaId: number, tudoCerto: boolean): Promise<void>;
+  ajustes(): Promise<Ajustes>;
+  mudarAjustes(a: Ajustes): Promise<void>;
+  /** Quem é da TI e pode receber chamado. */
+  equipe(): Promise<Pessoa[]>;
   categorias(): Promise<Categoria[]>;
   usuarios(): Promise<Usuario[]>;
   criarUsuario(p: PessoaNova): Promise<void>;

@@ -32,6 +32,9 @@
   .detalhe-rolagem > :not(.capa), .escrever > * { width: calc(100% - 32px); }
   .capa { padding: calc(8px + env(safe-area-inset-top)) 16px 16px; }
   .voltar { display: grid; margin: 0 2px 0 -10px; }
+  .capa-linha { flex-wrap: wrap; }
+  .capa-menus { order: 1; flex: 1 1 100%; margin: 4px 0; }
+  .capa-linha > :nth-last-child(1 of .so-icone) { margin-right: -8px; }
   .capa-corpo { gap: 12px; margin-top: 8px; }
   .capa h1 { font-size: 27px; }
   .peca-grande { width: 52px; height: 52px; }

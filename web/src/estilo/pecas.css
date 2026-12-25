@@ -55,9 +55,11 @@
 .escolher[data-disabled] { opacity: .5; }
 .escolher > .icone:last-child { color: var(--suave); }
 
+/* A bandeira da prioridade. */
 .cor-URGENTE { color: var(--parada); }
-.cor-NORMAL { color: var(--suave); }
-.cor-BAIXA { color: var(--barra); }
+.cor-ATRASADO, .cor-HOJE { color: var(--espera); }
+.cor-DECIDIR, .cor-DEPOIS { color: var(--fazendo); }
+.cor-ESPERA { color: var(--barra); }
 
 /* ---------- Cápsula que desliza ---------- */
 .gota { position: relative; display: flex; }
@@ -226,6 +228,10 @@ kbd {
 .menu-item[data-highlighted] { background: var(--realce); }
 .menu-item > .icone:not([class*="cor-"]) { color: var(--suave); }
 .menu-check { margin-left: auto; }
+.menu-titulo { padding: 8px 11px 6px; color: var(--suave); font-size: 13.5px; }
+.menu-explicado { width: 272px; max-height: min(440px, var(--available-height)); overflow: auto; }
+.menu-explicado .menu-item { min-height: 50px; line-height: 1.3; }
+.menu-explicado small { display: block; color: var(--suave); font-weight: 400; font-size: 13px; }
 .menu-conta { width: 284px; }
 .menu-quem { padding: 9px 11px 12px; }
 .menu-quem strong { display: block; font: 650 17px/1.25 var(--titulo); }
@@ -285,6 +291,7 @@ kbd {
 }
 .recado .icone { color: #62cf9d; }
 .recado-ruim .icone { color: #ff9680; }
+.recado-aviso { pointer-events: auto; text-align: left; cursor: pointer; }
 :root[data-tema="escuro"] .recado .icone { color: #177a51; }
 :root[data-tema="escuro"] .recado-ruim .icone { color: #c8371f; }
 @keyframes descer { from { opacity: 0; transform: translateY(-12px); } }

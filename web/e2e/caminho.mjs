@@ -2,6 +2,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const SITE = process.env.SITE ?? 'http://localhost:4173/';
 const navegador = await chromium.launch({ channel: 'chrome' });
@@ -95,9 +96,15 @@ try {
     await admin.getByText(nome, { exact: true }).waitFor();
   }
 
+  // A TI é uma equipe: o admin liga o time.
+  await admin.getByRole('switch', { name: 'Time de TI' }).click();
+  await admin.getByText('Time de TI ligado.').waitFor();
+  const rafael = await entrar('rafael', 'senha-de-teste');
+  await rafael.getByText('Fila vazia').waitFor();
+
   // Marina cria a própria conta, já entra e não enxerga o que é da TI.
   const marina = await visitar('marina');
-  await marina.getByRole('button', { name: 'Criar conta' }).click();
+  await marina.getByRole('button', { name: 'Criar conta', exact: true }).click();
   await marina.getByLabel('Nome completo').fill('Marina Alves');
   await marina.getByLabel('Usuário para entrar').fill('marina');
   await marina.getByLabel(/^Senha/).fill('senha-de-teste');
@@ -109,14 +116,38 @@ try {
   await marina.getByRole('radio', { name: 'Projetor' }).click();
   await marina.getByRole('radio', { name: /^Não dá/ }).click();
   await marina.getByLabel('O que aconteceu', { exact: true }).fill('Imagem amarelada desde ontem.');
+  await marina.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../docs/ronda.png', import.meta.url)));
+  await marina.getByAltText('Foto 1').waitFor();
   await marina.getByRole('button', { name: 'Abrir chamado' }).last().click();
   await marina.getByRole('button', { name: 'Acompanhar' }).click();
 
-  const rafael = await entrar('rafael', 'senha-de-teste');
+  // A foto passou pelo banco e voltou inteira.
+  const foto = marina.getByAltText('Foto 1 do chamado');
+  await foto.waitFor();
+  await marina.waitForFunction(() => document.querySelector('.fotos img')?.naturalWidth > 0);
+
+  // Rafael estava com a fila aberta: o aviso chega sozinho e leva até o chamado.
+  await rafael.getByRole('button', { name: 'Chamado novo: Sala 7, projetor' }).click({ timeout: 25_000 });
+  await rafael.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
   await rafael.goto(`${SITE}#salas`);
   await rafael.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
   await rafael.goto(`${SITE}#fila`);
   await rafael.locator('.linha').first().click();
+  await rafael.getByRole('button', { name: /^Mudar prioridade/ }).click();
+  await rafael.getByRole('menuitem', { name: /^Hoje/ }).click();
+  await rafael.getByRole('heading', { name: 'Para hoje' }).waitFor();
+  await rafael.getByRole('button', { name: /^Mudar prioridade/ }).click();
+  await rafael.getByRole('menuitem', { name: /^Escolher o dia/ }).click();
+  await rafael.getByRole('dialog').getByRole('button', { name: 'Marcar' }).click();
+  await rafael.getByRole('heading', { name: 'Próximos dias' }).waitFor();
+
+  // Alguém do time designa Rafael, e só depois ele assume.
+  await admin.goto(`${SITE}#fila`);
+  await admin.locator('.linha').first().click();
+  await admin.getByRole('button', { name: 'Designar técnico' }).click();
+  await admin.getByRole('menuitem', { name: /Rafael Dias/ }).click();
+  await admin.getByText('Admin designou Rafael').waitFor();
+  await rafael.getByRole('button', { name: 'Passaram para você: Sala 7, projetor' }).waitFor({ timeout: 25_000 });
   await rafael.getByRole('button', { name: 'Assumir' }).click();
   await rafael.getByLabel('Escrever mensagem').fill('Estou indo aí.');
   await rafael.keyboard.press('Enter');
@@ -145,6 +176,7 @@ try {
   await entrar('marina', 'outra-senha-de-teste');
 
   // Marina esquece a senha: o admin dá uma provisória, e ela entra com essa.
+  await admin.goto(`${SITE}#pessoas`);
   await admin.reload();
   await admin.getByRole('button', { name: /senha de Marina Alves/ }).click();
   await admin.getByRole('menuitem', { name: 'Redefinir senha' }).click();
@@ -152,6 +184,15 @@ try {
   await admin.getByRole('dialog').getByRole('button', { name: 'Redefinir senha' }).click();
   await admin.getByText('Senha de Marina redefinida.').waitFor();
   await entrar('marina', 'provisoria-de-teste');
+
+  // Quem só está visitando testa tudo sem conta, e volta para a entrada de verdade.
+  const visita = await visitar('visita');
+  await visita.getByRole('button', { name: /Testar sem criar conta/ }).click();
+  await visita.getByRole('button', { name: /Helena/ }).click();
+  await visita.getByText('Auditório').first().waitFor();
+  await visita.getByRole('button', { name: 'Sua conta' }).click();
+  await visita.getByRole('menuitem', { name: 'Sair da demonstração' }).click();
+  await visita.getByLabel('Usuário', { exact: true }).waitFor();
   assert.deepEqual(erros, []);
   console.log('Caminho completo: ok');
 } catch (e) {

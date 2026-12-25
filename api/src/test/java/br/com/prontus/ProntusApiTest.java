@@ -25,6 +25,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,6 +71,7 @@ class ProntusApiTest {
     @BeforeEach
     void preparar() throws Exception {
         banco.execute("truncate evento, comentario, anexo, chamado, ronda, sala, usuario restart identity cascade");
+        banco.update("update ajustes set time_de_ti = false");
         sala = salas.save(new Sala("Sala 7", "Bloco A", null)).getId();
         marina = conta("Marina Alves", "marina", Perfil.SOLICITANTE);
         teresa = conta("Teresa Lobo", "teresa", Perfil.SOLICITANTE);
@@ -397,7 +400,139 @@ class ProntusApiTest {
         abrir(marina, true);
     }
 
+    @Test
+    @DisplayName("a TI marca o dia de resolver, e urgente ou baixa não têm dia")
+    void prazo() throws Exception {
+        long id = abrir(marina, true);
+        var hoje = LocalDate.now(ZoneId.of("America/Bahia"));
+        priorizar(marina, id, "NORMAL", hoje, 0).andExpect(status().isForbidden());
+        priorizar(rafael, id, "NORMAL", hoje.minusDays(1), 0).andExpect(status().isBadRequest());
+        priorizar(rafael, id, "NORMAL", hoje.plusYears(2), 0).andExpect(status().isBadRequest());
+        priorizar(rafael, id, "BAIXA", hoje, 0).andExpect(status().isBadRequest());
+
+        priorizar(rafael, id, "NORMAL", hoje, 0).andExpect(status().isNoContent());
+        priorizar(rafael, id, "NORMAL", hoje.plusDays(3), 0).andExpect(status().isConflict());
+        priorizar(rafael, id, "NORMAL", hoje.plusDays(3), 1).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.prazo").value(hoje.plusDays(3).toString()))
+                .andExpect(jsonPath("$.eventos[*].campo").value(contains("status", "prazo", "prazo")));
+        priorizar(rafael, id, "BAIXA", null, 2).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$[0].prazo").value(nullValue())).andExpect(jsonPath("$[0].prioridade").value("BAIXA"));
+    }
+
+    @Test
+    @DisplayName("só o admin liga o time de TI, e sem ele ninguém designa")
+    void ligarTime() throws Exception {
+        long id = abrir(marina, true);
+        designar(rafael, id, idDe("helena"), 0).andExpect(status().isConflict());
+        pedir(rafael, HttpMethod.PUT, "/api/ajustes", "{\"timeDeTi\":true}").andExpect(status().isForbidden());
+        pedir(helena, HttpMethod.PUT, "/api/ajustes", "{}").andExpect(status().isBadRequest());
+        pedir(helena, HttpMethod.PUT, "/api/ajustes", "{\"timeDeTi\":true}").andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/ajustes", null).andExpect(jsonPath("$.timeDeTi").value(true));
+        pedir(marina, HttpMethod.GET, "/api/equipe", null).andExpect(status().isForbidden());
+        pedir(rafael, HttpMethod.GET, "/api/equipe", null).andExpect(jsonPath("$[*].nome").value(contains("Helena Prado", "Rafael Dias")));
+        designar(rafael, id, idDe("helena"), 0).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("com o time ligado, o chamado é designado e pode mudar de mãos até ficar pronto")
+    void designar() throws Exception {
+        pedir(helena, HttpMethod.PUT, "/api/ajustes", "{\"timeDeTi\":true}").andExpect(status().isNoContent());
+        long id = abrir(marina, true);
+        designar(marina, id, idDe("rafael"), 0).andExpect(status().isForbidden());
+        designar(helena, id, idDe("marina"), 0).andExpect(status().isNotFound());
+        designar(helena, id, idDe("rafael"), 0).andExpect(status().isNoContent());
+        pedir(rafael, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.tecnico.nome").value("Rafael Dias")).andExpect(jsonPath("$.status").value("ABERTO"));
+        designar(rafael, id, null, 1).andExpect(status().isNoContent());
+
+        agir(rafael, id, "ASSUMIR", 2).andExpect(status().isNoContent());
+        designar(rafael, id, null, 3).andExpect(status().isConflict());
+        designar(rafael, id, idDe("helena"), 3).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.tecnico.nome").value("Helena Prado")).andExpect(jsonPath("$.status").value("EM_ANDAMENTO"));
+        agir(helena, id, "CONCLUIR", 4).andExpect(status().isNoContent());
+        designar(helena, id, idDe("rafael"), 5).andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("a foto vai junto com o chamado, e só quem vê o chamado vê a foto")
+    void fotos() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3};
+        long id = lerId(abrirComFotos(marina, foto(png), foto(png)).andExpect(status().isCreated()));
+        String texto = pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.fotos", hasSize(2))).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String caminho = JsonPath.read(texto, "$.fotos[0]");
+        for (var quem : new Cookie[]{marina, rafael}) {
+            var resposta = pedir(quem, HttpMethod.GET, caminho, null).andExpect(status().isOk()).andReturn().getResponse();
+            assertThat(resposta.getContentType()).isEqualTo("image/png");
+            assertThat(resposta.getContentAsByteArray()).isEqualTo(png);
+            assertThat(resposta.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        }
+        pedir(teresa, HttpMethod.GET, caminho, null).andExpect(status().isNotFound());
+        mvc.perform(request(HttpMethod.GET, caminho)).andExpect(status().isUnauthorized());
+        long outro = abrir(teresa, true);
+        pedir(teresa, HttpMethod.GET, caminho.replace("/chamados/" + id, "/chamados/" + outro), null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("o que não é foto, passa do tamanho ou passa de três é recusado")
+    void fotosRecusadas() throws Exception {
+        byte[] jpg = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 1};
+        abrirComFotos(marina, foto("<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8))).andExpect(status().isBadRequest());
+        abrirComFotos(marina, "https://exemplo.com/foto.png").andExpect(status().isBadRequest());
+        abrirComFotos(marina, "data:image/png;base64,***").andExpect(status().isBadRequest());
+        abrirComFotos(marina, foto(java.util.Arrays.copyOf(jpg, 600_001))).andExpect(status().isBadRequest());
+        abrirComFotos(marina, foto(jpg), foto(jpg), foto(jpg), foto(jpg)).andExpect(status().isBadRequest());
+        pedir(marina, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("com o espaço das fotos cheio, o chamado ainda entra sem foto")
+    void espacoDasFotos() throws Exception {
+        long id = abrir(marina, true);
+        banco.update("insert into anexo (chamado_id, tipo, tamanho, conteudo) select ?, 'image/png', 5000000, 'x' from generate_series(1, 50)", id);
+        abrirComFotos(marina, foto(new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff})).andExpect(status().isConflict()).andExpect(jsonPath("$.mensagem").isNotEmpty());
+        abrir(marina, true);
+    }
+
+    @Test
+    @DisplayName("a lista diz qual foi a última fala de outra pessoa, sem entregar nota interna")
+    void ultimaFala() throws Exception {
+        long id = abrir(marina, true);
+        pedir(marina, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$[0].ultimaFala").value(nullValue()));
+        comentar(rafael, id, "Vou aí hoje.", false);
+        comentar(rafael, id, "Trocar a lâmpada.", true);
+        pedir(marina, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$[0].ultimaFala").value(ultima(false)));
+        pedir(helena, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$[0].ultimaFala").value(ultima(true)));
+        pedir(rafael, HttpMethod.GET, "/api/chamados", null).andExpect(jsonPath("$[0].ultimaFala").value(nullValue()));
+    }
+
     // ---- ajudantes ----
+
+    private int ultima(boolean interna) {
+        return banco.queryForObject("select max(id) from comentario where interno = ?", Integer.class, interna);
+    }
+
+    private long idDe(String login) {
+        return usuarios.findByLogin(login).orElseThrow().getId();
+    }
+
+    private ResultActions priorizar(Cookie quem, long id, String prioridade, LocalDate prazo, int versao) throws Exception {
+        return pedir(quem, HttpMethod.PUT, "/api/chamados/" + id + "/prioridade", "{\"prioridade\":\"%s\",\"prazo\":%s,\"versao\":%d}".formatted(prioridade, prazo == null ? null : "\"" + prazo + "\"", versao));
+    }
+
+    private ResultActions designar(Cookie quem, long id, Long tecnico, int versao) throws Exception {
+        return pedir(quem, HttpMethod.PUT, "/api/chamados/" + id + "/tecnico", "{\"tecnicoId\":%d,\"versao\":%d}".formatted(tecnico, versao));
+    }
+
+    private static String foto(byte[] bytes) {
+        return "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(bytes);
+    }
+
+    private ResultActions abrirComFotos(Cookie quem, String... fotos) throws Exception {
+        return pedir(quem, HttpMethod.POST, "/api/chamados", "{\"salaId\":%d,\"categoriaId\":2,\"descricao\":\"Imagem amarelada\",\"salaUtilizavel\":true,\"fotos\":[\"%s\"]}".formatted(sala, String.join("\",\"", fotos)));
+    }
+
+    private static long lerId(ResultActions resposta) throws Exception {
+        return ((Number) JsonPath.read(resposta.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8), "$.id")).longValue();
+    }
 
     private Cookie conta(String nome, String login, Perfil perfil) throws Exception {
         usuarios.save(new Usuario(nome, login, senhas.encode(SENHA), perfil));

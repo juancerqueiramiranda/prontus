@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 class FechamentoAutomatico {
 
     static final int DIAS_UTEIS = 5;
-    private static final ZoneId FUSO = ZoneId.of("America/Bahia");
+    static final ZoneId FUSO = ZoneId.of("America/Bahia");
 
     private final Chamados chamados;
     private final Eventos eventos;

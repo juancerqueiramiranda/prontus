@@ -17,6 +17,7 @@ import jakarta.persistence.Version;
 import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 class Chamado {
@@ -38,6 +39,7 @@ class Chamado {
     private Prioridade prioridade;
     @Enumerated(EnumType.STRING)
     private Status status = Status.ABERTO;
+    private LocalDate prazo;
     private Instant abertoEm;
     private Instant prontoEm;
     private Instant encerradoEm;
@@ -86,11 +88,24 @@ class Chamado {
         encerradoEm = agora;
     }
 
-    void priorizar(Prioridade nova) {
+    /** O prazo é o dia combinado. Urgente é para agora e baixa pode esperar, então só a normal tem dia. */
+    void priorizar(Prioridade nova, LocalDate dia) {
         if (status.fim()) {
             throw Problema.conflito("Este chamado já terminou.");
         }
         prioridade = nova;
+        prazo = dia;
+    }
+
+    /** Enquanto ninguém começou, dá para deixar sem técnico de novo. */
+    void designar(Usuario novo) {
+        if (status.fim() || status == Status.PRONTO) {
+            throw Problema.conflito("Este chamado já ficou pronto.");
+        }
+        if (novo == null && status != Status.ABERTO) {
+            throw Problema.conflito("Este chamado já começou. Escolha quem vai continuar.");
+        }
+        tecnico = novo;
     }
 
     /** Recusa a mudança se a tela da pessoa estava desatualizada. */
@@ -130,6 +145,10 @@ class Chamado {
 
     Prioridade getPrioridade() {
         return prioridade;
+    }
+
+    LocalDate getPrazo() {
+        return prazo;
     }
 
     Status getStatus() {

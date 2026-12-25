@@ -2,7 +2,8 @@ import { Menu } from '@base-ui/react/menu';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Sessao, useChamados } from './consultas';
-import { fonte, recomecarDemo } from './dados';
+import { mudarAvisos, podeAvisar, useAvisosLigados, useNovidades } from './avisos';
+import { fonte, recomecarDemo, sairDaDemonstracao, visitando } from './dados';
 import { NOME_PERFIL, ehDaTI, type Usuario } from './dominio';
 import { ir, useRota, type Tela } from './rota';
 import { mudarSom, somLigado, tocarCampainha } from './som';
@@ -38,7 +39,7 @@ const menuDe = (eu: Usuario): Item[] => [
 function Casa({ eu }: { eu: Usuario }) {
   const rota = useRota(); const qc = useQueryClient(); const itens = useMemo(() => menuDe(eu), [eu]);
   const [novo, setNovo] = useState<{ sala: number | null } | null>(null); const [comando, setComando] = useState(false); const [atalhos, setAtalhos] = useState(false);
-  const { data: chamados = [] } = useChamados();
+  const { data: recebidos } = useChamados(); const chamados = recebidos ?? []; useNovidades(eu, recebidos);
   const abrir = useCallback((sala?: number) => setNovo({ sala: sala ?? null }), []);
   const permitida = itens.some((i) => i.tela === rota.tela) || (rota.tela === 'lugares' && eu.perfil === 'ADMIN'); const tela: Tela = permitida ? rota.tela : 'fila';
   const noMenu: Tela = tela === 'lugares' ? 'salas' : tela;
@@ -53,6 +54,8 @@ function Casa({ eu }: { eu: Usuario }) {
 
   const sair = async () => { await fonte.sair(); qc.clear(); location.hash = ''; await qc.invalidateQueries(); };
   const espera = ehDaTI(eu) ? chamados.filter((c) => c.status === 'ABERTO').length : chamados.filter((c) => c.status === 'PRONTO').length;
+  // O número também aparece na aba do navegador, para ver de longe.
+  useEffect(() => { document.title = espera ? `(${espera}) Prontus` : 'Prontus'; return () => { document.title = 'Prontus'; }; }, [espera]);
   const acoes = useMemo(() => [
     { chave: 'novo', icone: 'mais' as const, texto: 'Abrir um chamado', lado: 'N', fazer: () => abrir() },
     ...itens.map((i, n) => ({ chave: i.tela, icone: i.icone, texto: `Ir para ${i.nome.toLowerCase()}`, lado: String(n + 1), fazer: () => ir(i.tela) })),
@@ -62,7 +65,7 @@ function Casa({ eu }: { eu: Usuario }) {
   return (
     <div className={`casa${tela === 'fila' && rota.id ? ' lendo' : ''}`}>
       <aside className="lateral">
-        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
+        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus{visitando && <small>demonstração</small>}</span></p>
         <Dica texto="Abrir chamado" tecla="N" lado="right" classe="dica-menu"><BotaoCampainha className="lateral-novo" onClick={() => abrir()}><span>Abrir chamado</span><kbd aria-hidden="true">N</kbd></BotaoCampainha></Dica>
         <Gota ativo={noMenu} eixo="y" className="lateral-menu" role="navigation" aria-label="Menu">
           {itens.map((i, n) => (
@@ -105,7 +108,7 @@ function Casa({ eu }: { eu: Usuario }) {
 }
 
 function Conta({ eu, aoSair, aoAtalhos }: { eu: Usuario; aoSair: () => void; aoAtalhos: () => void }) {
-  const [tema, setTema] = useTema(); const [som, setSom] = useState(somLigado()); const [senha, setSenha] = useState(false); const qc = useQueryClient();
+  const [tema, setTema] = useTema(); const [som, setSom] = useState(somLigado()); const [senha, setSenha] = useState(false); const qc = useQueryClient(); const avisos = useAvisosLigados();
   return (
     <>
     <Menu.Root>
@@ -114,10 +117,12 @@ function Conta({ eu, aoSair, aoAtalhos }: { eu: Usuario; aoSair: () => void; aoA
         <div className="menu-quem"><strong>{eu.nome}</strong><span>{NOME_PERFIL[eu.perfil]}</span></div>
         <div className="menu-tema"><Capsulas<Tema> nome="Aparência" valor={tema} aoMudar={setTema} opcoes={[{ valor: 'auto', rotulo: 'Auto', icone: 'aparelho' }, { valor: 'claro', rotulo: 'Claro', icone: 'sol' }, { valor: 'escuro', rotulo: 'Escuro', icone: 'lua' }]} className="cheia" /></div>
         <Menu.Item className="menu-item" closeOnClick={false} onClick={() => { mudarSom(!som); setSom(!som); if (!som) tocarCampainha(); }}><Icone nome={som ? 'som' : 'mudo'} t={19} />{som ? 'Som da campainha ligado' : 'Som da campainha desligado'}</Menu.Item>
+        {!fonte.demonstracao && podeAvisar() && <Menu.Item className="menu-item" closeOnClick={false} onClick={() => void mudarAvisos(!avisos)}><Icone nome="campainha" t={19} />{avisos ? 'Avisos do navegador ligados' : 'Ligar avisos do navegador'}</Menu.Item>}
         <Menu.Item className="menu-item" onClick={aoAtalhos}><Icone nome="teclado" t={19} />Atalhos do teclado</Menu.Item>
         {fonte.demonstracao && <Menu.Item className="menu-item" onClick={() => { recomecarDemo(); void qc.invalidateQueries(); ir('fila'); }}><Icone nome="reabrir" t={19} />Recomeçar demonstração</Menu.Item>}
         {!fonte.demonstracao && <Menu.Item className="menu-item" onClick={() => setSenha(true)}><Icone nome="cadeado" t={19} />Trocar senha</Menu.Item>}
-        <Menu.Item className="menu-item" onClick={aoSair}><Icone nome="sair" t={19} />Sair</Menu.Item>
+        <Menu.Item className="menu-item" onClick={aoSair}><Icone nome="sair" t={19} />{visitando ? 'Ser outra pessoa' : 'Sair'}</Menu.Item>
+        {visitando && <Menu.Item className="menu-item" onClick={sairDaDemonstracao}><Icone nome="voltar" t={19} />Sair da demonstração</Menu.Item>}
       </Menu.Popup></Menu.Positioner></Menu.Portal>
     </Menu.Root>
     {senha && <TrocarSenha aoFechar={() => setSenha(false)} />}

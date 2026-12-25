@@ -13,6 +13,8 @@ public interface Usuarios extends JpaRepository<Usuario, Long> {
 
     List<Usuario> findAllByOrderByNome();
 
+    List<Usuario> findByAtivoTrueAndPerfilNotOrderByNome(Perfil perfil);
+
     boolean existsByLogin(String login);
 
     @Query(value = "select count(*) from usuario where criado_em > :desde", nativeQuery = true)

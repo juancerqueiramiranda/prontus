@@ -90,16 +90,20 @@ export function Vazio({ icone, titulo, children }: { icone: NomeIcone; titulo: s
 }
 
 // Recados curtos no alto da tela.
-type Recado = { id: number; texto: string; tipo: 'bom' | 'ruim' };
+type Recado = { id: number; texto: string; tipo: 'bom' | 'ruim' | 'aviso'; abrir?: (() => void) | undefined };
+const fechar = (id: number) => publicar(recados.filter((r) => r.id !== id));
 let recados: Recado[] = []; let seq = 0; const ouvintes = new Set<() => void>();
 const publicar = (r: Recado[]) => { recados = r; ouvintes.forEach((f) => f()); };
-export function avisar(texto: string, tipo: Recado['tipo'] = 'bom') {
-  const id = ++seq; publicar([...recados.slice(-2), { id, texto, tipo }]);
-  setTimeout(() => publicar(recados.filter((r) => r.id !== id)), tipo === 'ruim' ? 6000 : 3200);
+/** Com "abrir", o recado vira um botão que leva até o chamado, e fica mais tempo na tela. */
+export function avisar(texto: string, tipo: Recado['tipo'] = 'bom', abrir?: () => void) {
+  const id = ++seq; publicar([...recados.slice(-2), { id, texto, tipo, abrir }]);
+  setTimeout(() => fechar(id), tipo === 'aviso' ? 9000 : tipo === 'ruim' ? 6000 : 3200);
 }
 export function Recados() {
   const lista = useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => recados);
-  return <div className="recados" role="status" aria-live="polite">{lista.map((r) => <div key={r.id} className={`recado recado-${r.tipo}`}><Icone nome={r.tipo === 'bom' ? 'pronto' : 'alerta'} t={18} />{r.texto}</div>)}</div>;
+  return <div className="recados" role="status" aria-live="polite">{lista.map((r) => (r.abrir
+    ? <button key={r.id} type="button" className="recado recado-aviso" onClick={() => { fechar(r.id); r.abrir?.(); }}><Icone nome="campainha" t={18} />{r.texto}</button>
+    : <div key={r.id} className={`recado recado-${r.tipo}`}><Icone nome={r.tipo === 'bom' ? 'pronto' : 'alerta'} t={18} />{r.texto}</div>))}</div>;
 }
 
 /** Atalhos de uma tecla. Não disparam enquanto a pessoa escreve ou com uma janela aberta. */

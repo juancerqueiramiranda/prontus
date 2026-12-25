@@ -10,6 +10,7 @@
 .marca { display: flex; align-items: center; gap: 10px; }
 .marca-selo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff1f; color: #fff; }
 .marca-nome { font: 700 23px/1 var(--titulo); letter-spacing: -.02em; }
+.marca-nome small { display: block; margin-top: 3px; color: var(--no-menu-suave); font: 500 12px/1 var(--texto); letter-spacing: 0; }
 
 /* ---------- Menu lateral ---------- */
 /* O menu é o lugar do verde: vai de ponta a ponta, e o resto da tela fica neutro. */

@@ -37,6 +37,8 @@ class Seguranca {
                         .requestMatchers(HttpMethod.POST, "/api/salas/*/rondas").hasAnyRole("TECNICO", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/salas").authenticated()
                         .requestMatchers("/api/salas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/ajustes").hasRole("ADMIN")
+                        .requestMatchers("/api/equipe").hasAnyRole("TECNICO", "ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .formLogin(AbstractHttpConfigurer::disable)

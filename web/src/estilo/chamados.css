@@ -38,7 +38,8 @@
 .capa:not(.capa-normal) .peca { background: var(--painel); }
 .capa-linha { display: flex; align-items: center; gap: 4px; min-height: 38px; }
 .capa-linha > :last-child { margin-right: -8px; }
-.capa-linha .escolher { margin-right: 4px; }
+.capa-menus { display: flex; gap: 8px; margin-right: 4px; }
+.capa-menus .escolher { white-space: nowrap; }
 .capa-numero { color: var(--suave); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
 .folga { flex: 1; }
 .capa .so-icone:hover { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
@@ -121,3 +122,7 @@
 .enviar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--acao); color: var(--na-acao); transition: background .16s, color .16s, transform .18s var(--mola); }
 .enviar:disabled { background: var(--realce); color: var(--suave); }
 .enviar:active:not(:disabled) { transform: scale(.92); }
+
+/* ---------- Prazo ---------- */
+.grupo .grupo-ATRASADO, .linha-lado .prazo-ATRASADO { color: var(--espera-texto); }
+.linha-lado .prazo-ATRASADO { font-weight: 600; }

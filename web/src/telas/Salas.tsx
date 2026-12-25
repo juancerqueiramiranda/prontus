@@ -11,7 +11,7 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
   const [busca, setBusca] = useState('');
   const abertosDe = new Map<number, ChamadoResumo[]>();
   for (const c of chamados) if (estaNaFila(c)) abertosDe.set(c.sala.id, [...(abertosDe.get(c.sala.id) ?? []), c]);
-  const parou = (s: Sala) => !!abertosDe.get(s.id)?.some((c) => c.prioridade === 'URGENTE');
+  const parou = (s: Sala) => !!abertosDe.get(s.id)?.some((c) => !c.salaUtilizavel);
   // Sem busca, só quem tem chamado em aberto. A busca acha qualquer sala.
   const procura = semAcento(busca.trim());
   const lista = salas

@@ -1,14 +1,15 @@
 import { Menu } from '@base-ui/react/menu';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { useChamado, useEu, useMudar } from '../consultas';
+import { fuiEu } from '../avisos';
+import { useAjustes, useChamado, useChamados, useEquipe, useEu, useMudar } from '../consultas';
 import { fonte } from '../dados';
 import {
-  LIMITE_REPETIDO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, dataHora, ehDaTI, haQuanto, primeiroNome, repeticoes,
-  type Acao, type Chamado, type Comentario, type Evento, type Prioridade, type Status,
+  LIMITE_REPETIDO, NOME_STATUS, acoesPossiveis, dataHora, daquiA, ehDaTI, estaNaFila, haQuanto, nomeDoDia, primeiroNome, repeticoes, situacaoDe,
+  type Acao, type Chamado, type Comentario, type Evento, type Pessoa, type Prioridade, type Situacao, type Status,
 } from '../dominio';
 import { enderecoDe, ir } from '../rota';
 import { tocarCampainha } from '../som';
-import { Avatar, Botao, BotaoIcone, Dica, ICONE_STATUS, Janela, Vazio, avisar, useAtalhos } from '../ui/basicos';
+import { Avatar, Botao, BotaoIcone, Campo, Dica, ICONE_STATUS, Janela, Vazio, avisar, useAtalhos } from '../ui/basicos';
 import { Capsulas } from '../ui/Gota';
 import { Icone, iconeDaCategoria, type NomeIcone } from '../ui/Icone';
 
@@ -33,10 +34,12 @@ export function Detalhe({ id }: { id: number }) {
   const { data: c, error } = useChamado(id);
   const [pergunta, setPergunta] = useState<Acao | null>(null);
   const caixa = useRef<HTMLTextAreaElement>(null);
-  const agir = useMudar(({ acao, texto }: { acao: Acao; texto?: string }) => fonte.agir(id, acao, c!.versao, texto), (_r, { acao }) => {
+  const { data: ajustes } = useAjustes(); const [marcando, setMarcando] = useState(false);
+  const agir = useMudar(({ acao, texto }: { acao: Acao; texto?: string }) => { fuiEu(id); return fonte.agir(id, acao, c!.versao, texto); }, (_r, { acao }) => {
     setPergunta(null); avisar(BOTAO[acao].feito); if (acao === 'CONCLUIR' || acao === 'CONFIRMAR') tocarCampainha();
   });
-  const priorizar = useMudar((p: Prioridade) => fonte.priorizar(id, p, c!.versao), (_r, p) => avisar(`Prioridade ${NOME_PRIORIDADE[p].toLowerCase()}.`));
+  const priorizar = useMudar(({ p, dia }: { p: Prioridade; dia: string | null }) => fonte.priorizar(id, p, dia, c!.versao), (_r, { p, dia }) => { setMarcando(false); avisar(dia ? `Para resolver ${nomeDoDia(dia)}.` : p === 'URGENTE' ? 'Foi para o topo da fila.' : 'Este pode esperar.'); });
+  const designar = useMudar((t: Pessoa | null) => { fuiEu(id); return fonte.designar(id, t?.id ?? null, c!.versao); }, (_r, t) => avisar(!t ? 'O chamado está sem técnico.' : t.id === eu.id ? 'O chamado é seu.' : `Agora é com ${primeiroNome(t.nome)}.`));
   const acoes = c ? acoesPossiveis(c, eu) : [];
   const fazer = (acao: Acao) => { if (!acoes.includes(acao) || agir.isPending) return; if (PERGUNTA[acao]) setPergunta(acao); else agir.mutate({ acao }); };
   const copiar = () => navigator.clipboard.writeText(enderecoDe('fila', id)).then(() => avisar('Link copiado.'), () => avisar('O navegador não deixou copiar.', 'ruim'));
@@ -56,7 +59,12 @@ export function Detalhe({ id }: { id: number }) {
           <div className="capa-linha">
             <BotaoIcone icone="voltar" nome="Voltar" className="voltar" onClick={() => ir('fila')} />
             <span className="capa-numero">Chamado {c.id}</span><span className="folga" />
-            {ti && conversaAberta && c.status !== 'PRONTO' && <MenuPrioridade atual={c.prioridade} aoMudar={(p) => priorizar.mutate(p)} />}
+            {ti && estaNaFila(c) && (
+              <div className="capa-menus">
+                {ajustes?.timeDeTi && <MenuTecnico c={c} euId={eu.id} aoMudar={(t) => designar.mutate(t)} />}
+                <MenuPrioridade c={c} aoMudar={(p, dia) => priorizar.mutate({ p, dia })} aoMarcar={() => setMarcando(true)} />
+              </div>
+            )}
             <BotaoIcone icone="link" nome="Copiar link" onClick={copiar} />
             {acoes.includes('CANCELAR') && <BotaoIcone icone="x" nome="Cancelar chamado" onClick={() => fazer('CANCELAR')} />}
           </div>
@@ -89,7 +97,8 @@ export function Detalhe({ id }: { id: number }) {
             <span><Avatar pessoa={c.solicitante} t={26} dica={false} />{c.solicitante.nome}</span>
             <span><Icone nome="relogio" t={17} />{dataHora(c.abertoEm)}</span>
             <span className={c.salaUtilizavel ? '' : 'fato-ruim'}><Icone nome="porta" t={17} />{c.salaUtilizavel ? 'Dá' : 'Não dá'} para {c.sala.tipo === 'SALA' ? 'usar a sala' : 'trabalhar'}</span>
-            {c.tecnico && <span><Avatar pessoa={c.tecnico} t={26} dica={false} />{c.tecnico.id === eu.id ? 'Com você' : `Com ${primeiroNome(c.tecnico.nome)}`}</span>}
+            {c.prazo && conversaAberta && c.status !== 'PRONTO' && <span className={situacaoDe(c) === 'ATRASADO' && ti ? 'fato-ruim' : ''}><Icone nome="bandeira" t={17} />{!ti ? 'Previsto para' : situacaoDe(c) === 'ATRASADO' ? 'Era para' : 'Resolver'} {nomeDoDia(c.prazo)}</span>}
+            {c.tecnico && <span><Avatar pessoa={c.tecnico} t={26} dica={false} />{c.status === 'ABERTO' ? 'Designado para' : 'Com'} {c.tecnico.id === eu.id ? 'você' : primeiroNome(c.tecnico.nome)}</span>}
           </div>
         </div>
 
@@ -97,21 +106,63 @@ export function Detalhe({ id }: { id: number }) {
         <Conversa c={c} euId={eu.id} />
       </div>
       {conversaAberta && <Escrever id={id} ti={ti} caixa={caixa} />}
+      {marcando && <MarcarDia inicial={c.prazo} ocupado={priorizar.isPending} aoFechar={() => setMarcando(false)} aoMarcar={(dia) => priorizar.mutate({ p: 'NORMAL', dia })} />}
       {pergunta && <Perguntar key={pergunta} acao={pergunta} ocupado={agir.isPending} aoFechar={() => setPergunta(null)} aoEnviar={(texto) => agir.mutate({ acao: pergunta, texto })} />}
     </section>
   );
 }
 
-function MenuPrioridade({ atual, aoMudar }: { atual: Prioridade; aoMudar: (p: Prioridade) => void }) {
+const NOME_SITUACAO: Record<Situacao, string> = { URGENTE: 'Urgente', ATRASADO: 'Atrasado', HOJE: 'Hoje', DECIDIR: 'Prioridade', DEPOIS: '', ESPERA: 'Pode esperar' };
+/** A TI decide quando resolver: agora, hoje, em outro dia ou sem pressa. */
+function MenuPrioridade({ c, aoMudar, aoMarcar }: { c: Chamado; aoMudar: (p: Prioridade, dia: string | null) => void; aoMarcar: () => void }) {
+  const situacao = situacaoDe(c); const nome = situacao === 'DEPOIS' ? nomeDoDia(c.prazo!) : NOME_SITUACAO[situacao];
+  const escolhas: { valor: Situacao | 'AMANHA'; nome: string; diz: string; cor: Situacao; fazer: () => void }[] = [
+    { valor: 'URGENTE', nome: 'Urgente', diz: 'Parar tudo e resolver agora', cor: 'URGENTE', fazer: () => aoMudar('URGENTE', null) },
+    { valor: 'HOJE', nome: 'Hoje', diz: 'Resolver ainda no dia', cor: 'HOJE', fazer: () => aoMudar('NORMAL', daquiA(0)) },
+    { valor: 'AMANHA', nome: 'Amanhã', diz: 'Volta para o alto da fila amanhã', cor: 'DEPOIS', fazer: () => aoMudar('NORMAL', daquiA(1)) },
+    { valor: 'DEPOIS', nome: 'Escolher o dia', diz: 'Adiar para uma data', cor: 'DEPOIS', fazer: aoMarcar },
+    { valor: 'ESPERA', nome: 'Pode esperar', diz: 'Sem data, quando der', cor: 'ESPERA', fazer: () => aoMudar('BAIXA', null) },
+  ];
+  const marcada = situacao === 'DEPOIS' && c.prazo === daquiA(1) ? 'AMANHA' : situacao;
   return (
     <Menu.Root>
-      <Dica texto="Mudar prioridade"><Menu.Trigger className="escolher" aria-label={`Mudar prioridade, agora ${NOME_PRIORIDADE[atual].toLowerCase()}`}><Icone nome="bandeira" t={16} peso="cheio" className={`cor-${atual}`} />{NOME_PRIORIDADE[atual]}<Icone nome="baixo" t={13} /></Menu.Trigger></Dica>
-      <Menu.Portal><Menu.Positioner sideOffset={8} align="end" className="menu-lugar"><Menu.Popup className="menu">
-        <Menu.RadioGroup value={atual} onValueChange={(v) => aoMudar(v as Prioridade)}>
-          {(['URGENTE', 'NORMAL', 'BAIXA'] as const).map((p) => (
-            <Menu.RadioItem key={p} value={p} closeOnClick className="menu-item"><Icone nome="bandeira" t={18} peso="cheio" className={`cor-${p}`} />{NOME_PRIORIDADE[p]}<Menu.RadioItemIndicator className="menu-check"><Icone nome="check" t={17} /></Menu.RadioItemIndicator></Menu.RadioItem>
-          ))}
-        </Menu.RadioGroup>
+      <Dica texto="Quando resolver"><Menu.Trigger className={`escolher escolher-${situacao}`} aria-label={situacao === 'DECIDIR' ? 'Definir prioridade' : `Mudar prioridade, agora ${nome.toLowerCase()}`}><Icone nome="bandeira" t={16} peso="cheio" className={`cor-${situacao}`} />{nome}<Icone nome="baixo" t={13} /></Menu.Trigger></Dica>
+      <Menu.Portal><Menu.Positioner sideOffset={8} align="end" className="menu-lugar"><Menu.Popup className="menu menu-explicado">
+        <p className="menu-titulo">Quando resolver?</p>
+        {escolhas.map((e) => (
+          <Menu.Item key={e.valor} className="menu-item" aria-current={e.valor === marcada || undefined} onClick={e.fazer}><Icone nome="bandeira" t={18} peso="cheio" className={`cor-${e.cor}`} /><span>{e.nome}<small>{e.diz}</small></span>{e.valor === marcada && <span className="menu-check"><Icone nome="check" t={17} /></span>}</Menu.Item>
+        ))}
+      </Menu.Popup></Menu.Positioner></Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+function MarcarDia({ inicial, ocupado, aoFechar, aoMarcar }: { inicial: string | null; ocupado: boolean; aoFechar: () => void; aoMarcar: (dia: string) => void }) {
+  const [dia, setDia] = useState(inicial && inicial > daquiA(0) ? inicial : daquiA(7)); const vale = dia >= daquiA(0) && dia <= daquiA(365);
+  return (
+    <Janela aberta titulo="Resolver em qual dia?" aoFechar={aoFechar}>
+      <form className="janela-corpo" onSubmit={(e) => { e.preventDefault(); if (vale) aoMarcar(dia); }}>
+        <p>Até lá o chamado fica em Próximos dias. No dia marcado, ele sobe sozinho para Para hoje.</p>
+        <Campo rotulo="Dia" type="date" min={daquiA(0)} max={daquiA(365)} value={dia} onChange={(e) => setDia(e.target.value)} />
+        <div className="janela-pe"><Botao tipo="suave" onClick={aoFechar}>Voltar</Botao><Botao type="submit" disabled={!vale || ocupado}>Marcar</Botao></div>
+      </form>
+    </Janela>
+  );
+}
+
+/** Com o time de TI ligado, qualquer pessoa da equipe diz quem cuida do chamado. */
+function MenuTecnico({ c, euId, aoMudar }: { c: Chamado; euId: number; aoMudar: (t: Pessoa | null) => void }) {
+  const { data: equipe = [] } = useEquipe(true); const { data: chamados = [] } = useChamados();
+  const carga = (id: number) => chamados.filter((x) => estaNaFila(x) && x.tecnico?.id === id).length;
+  return (
+    <Menu.Root>
+      <Dica texto="Quem cuida deste chamado"><Menu.Trigger className="escolher" aria-label={c.tecnico ? `Mudar técnico, agora ${c.tecnico.nome}` : 'Designar técnico'}>{c.tecnico ? <><Avatar pessoa={c.tecnico} t={20} dica={false} />{primeiroNome(c.tecnico.nome)}</> : <><Icone nome="pessoa" t={16} />Designar</>}<Icone nome="baixo" t={13} /></Menu.Trigger></Dica>
+      <Menu.Portal><Menu.Positioner sideOffset={8} align="end" className="menu-lugar"><Menu.Popup className="menu menu-explicado">
+        <p className="menu-titulo">Quem cuida?</p>
+        {equipe.map((t) => { const n = carga(t.id); return (
+          <Menu.Item key={t.id} className="menu-item" aria-current={t.id === c.tecnico?.id || undefined} onClick={() => aoMudar(t)}><Avatar pessoa={t} t={30} dica={false} /><span>{t.id === euId ? `${t.nome} (você)` : t.nome}<small>{n ? `${n} em aberto` : 'Nada em aberto'}</small></span>{t.id === c.tecnico?.id && <span className="menu-check"><Icone nome="check" t={17} /></span>}</Menu.Item>
+        ); })}
+        {c.tecnico && c.status === 'ABERTO' && <Menu.Item className="menu-item" onClick={() => aoMudar(null)}><Icone nome="x" t={18} />Deixar sem técnico</Menu.Item>}
       </Menu.Popup></Menu.Positioner></Menu.Portal>
     </Menu.Root>
   );
@@ -184,9 +235,12 @@ function Conversa({ c, euId }: { c: Chamado; euId: number }) {
     </ol>
   );
 }
+const DIA_DO_PRAZO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
 function frase(e: Evento): string {
   const quem = e.autor ? primeiroNome(e.autor.nome) : 'O sistema';
-  if (e.campo === 'prioridade') return `${quem} mudou a prioridade para ${e.para?.toLowerCase()}`;
+  if (e.campo === 'prioridade') return e.para === 'Urgente' ? `${quem} marcou como urgente` : e.para === 'Baixa' ? `${quem} disse que pode esperar` : `${quem} tirou a prioridade`;
+  if (e.campo === 'prazo' && e.para) return `${quem} marcou para resolver em ${DIA_DO_PRAZO.format(new Date(`${e.para}T12:00:00`))}`;
+  if (e.campo === 'tecnico') return e.para ? `${quem} ${e.de ? 'passou o chamado para' : 'designou'} ${primeiroNome(e.para)}` : `${quem} deixou o chamado sem técnico`;
   const frases: Record<string, string> = {
     Aberto: `${quem} abriu o chamado`, 'Em andamento': e.de === 'Pronto' ? `${quem} reabriu o chamado` : e.de === 'Aguardando' ? `${quem} retomou o chamado` : `${quem} assumiu o chamado`,
     Aguardando: `${quem} deixou aguardando`, Pronto: `${quem} marcou como pronto`, Encerrado: `${quem} encerrou o chamado`, Cancelado: `${quem} cancelou o chamado`,

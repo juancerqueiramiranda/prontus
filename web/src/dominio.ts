@@ -1,6 +1,7 @@
 export type Perfil = 'SOLICITANTE' | 'TECNICO' | 'ADMIN';
 export type Status = 'ABERTO' | 'EM_ANDAMENTO' | 'AGUARDANDO' | 'PRONTO' | 'ENCERRADO' | 'CANCELADO';
 export type Prioridade = 'URGENTE' | 'NORMAL' | 'BAIXA';
+export type Situacao = 'URGENTE' | 'ATRASADO' | 'HOJE' | 'DECIDIR' | 'DEPOIS' | 'ESPERA';
 export type Acao = 'ASSUMIR' | 'AGUARDAR' | 'RETOMAR' | 'CONCLUIR' | 'CONFIRMAR' | 'REABRIR' | 'CANCELAR';
 
 export interface Usuario { id: number; nome: string; login: string; perfil: Perfil; ativo: boolean }
@@ -9,6 +10,8 @@ export type TipoDeLugar = 'SALA' | 'SETOR';
 /** Um lugar que abre chamado: uma sala ou um setor. */
 export interface Sala { id: number; tipo: TipoDeLugar; nome: string; bloco: string | null; andar: string | null; /** Bloco e andar juntos, para mostrar. */ local: string | null; ativa: boolean; ronda: Ronda | null }
 export interface Ronda { em: string; por: string; tudoCerto: boolean }
+/** Escolhas do admin que valem para todos. */
+export interface Ajustes { /** Ligado, a TI designa quem cuida de cada chamado. */ timeDeTi: boolean }
 export interface Categoria { id: number; nome: string }
 export interface Comentario { id: number; autor: Pessoa; texto: string; interno: boolean; em: string }
 export interface Evento { id: number; autor: Pessoa | null; campo: string; de: string | null; para: string | null; em: string }
@@ -23,11 +26,15 @@ export interface ChamadoResumo {
   descricao: string;
   salaUtilizavel: boolean;
   prioridade: Prioridade;
+  /** O dia combinado para resolver, como 2026-12-28. Só a prioridade normal tem. */
+  prazo: string | null;
   status: Status;
   abertoEm: string;
   prontoEm: string | null;
   encerradoEm: string | null;
   versao: number;
+  /** A última fala de outra pessoa. Quando muda, chegou resposta. */
+  ultimaFala?: number | null;
 }
 export interface Chamado extends ChamadoResumo {
   comentarios: Comentario[];
@@ -67,10 +74,34 @@ export const DESTINO: Record<Acao, Status> = {
   CONCLUIR: 'PRONTO', CONFIRMAR: 'ENCERRADO', REABRIR: 'EM_ANDAMENTO', CANCELAR: 'CANCELADO',
 };
 
-const PESO: Record<Prioridade, number> = { URGENTE: 0, NORMAL: 1, BAIXA: 2 };
-/** Urgentes primeiro e, dentro de cada prioridade, o mais antigo antes. */
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+/** O dia no calendário de quem está usando, como 2026-12-28. */
+export const diaDe = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+export const daquiA = (dias: number, agora = new Date()) => diaDe(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + dias));
+
+/** Em que pé está a prioridade hoje. O dia marcado chega sozinho: amanhã vira hoje, e hoje vira atrasado. */
+export function situacaoDe(c: Pick<ChamadoResumo, 'prioridade' | 'prazo'>, hoje = daquiA(0)): Situacao {
+  if (c.prioridade === 'URGENTE') return 'URGENTE';
+  if (c.prioridade === 'BAIXA') return 'ESPERA';
+  if (!c.prazo) return 'DECIDIR';
+  return c.prazo < hoje ? 'ATRASADO' : c.prazo === hoje ? 'HOJE' : 'DEPOIS';
+}
+/** Na ordem em que a TI atende. O que ninguém decidiu fica antes do que já foi adiado. */
+export const SITUACOES: { valor: Situacao; grupo: string }[] = [
+  { valor: 'URGENTE', grupo: 'Urgentes' }, { valor: 'ATRASADO', grupo: 'Atrasados' }, { valor: 'HOJE', grupo: 'Para hoje' },
+  { valor: 'DECIDIR', grupo: 'Sem prioridade definida' }, { valor: 'DEPOIS', grupo: 'Próximos dias' }, { valor: 'ESPERA', grupo: 'Podem esperar' },
+];
+const PESO = Object.fromEntries(SITUACOES.map((s, i) => [s.valor, i])) as Record<Situacao, number>;
+/** Dentro de cada grupo, o prazo mais perto antes e, no mesmo dia, o chamado mais antigo. */
 export const ordemDaFila = (a: ChamadoResumo, b: ChamadoResumo) =>
-  PESO[a.prioridade] - PESO[b.prioridade] || a.abertoEm.localeCompare(b.abertoEm);
+  PESO[situacaoDe(a)] - PESO[situacaoDe(b)] || (a.prazo ?? '').localeCompare(b.prazo ?? '') || a.abertoEm.localeCompare(b.abertoEm);
+
+const DIA = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+/** O dia para ler: hoje, amanhã, ontem ou "seg, 28 dez" */
+export function nomeDoDia(dia: string, agora = new Date()): string {
+  const perto = { [daquiA(-1, agora)]: 'ontem', [daquiA(0, agora)]: 'hoje', [daquiA(1, agora)]: 'amanhã' }[dia];
+  return perto ?? DIA.format(new Date(`${dia}T12:00:00`)).replace(/\./g, '').replace(' de ', ' ');
+}
 
 export const LIMITE_REPETIDO = 3;
 /** Quantos chamados da mesma categoria a sala teve em 90 dias, contando este. */

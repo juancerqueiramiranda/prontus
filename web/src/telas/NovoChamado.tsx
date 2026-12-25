@@ -16,7 +16,9 @@ async function encolher(arquivo: File): Promise<string> {
   const img = await createImageBitmap(arquivo); const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
   const tela = document.createElement('canvas'); tela.width = Math.round(img.width * escala); tela.height = Math.round(img.height * escala);
   tela.getContext('2d')!.drawImage(img, 0, 0, tela.width, tela.height); img.close();
-  return tela.toDataURL('image/jpeg', 0.8);
+  // O servidor aceita até 600 mil bytes, e o texto da foto ocupa um terço a mais. Foto muito cheia de detalhe perde um pouco de qualidade.
+  for (const qualidade of [0.8, 0.6, 0.4]) { const foto = tela.toDataURL('image/jpeg', qualidade); if (foto.length < 780_000) return foto; }
+  return tela.toDataURL('image/jpeg', 0.2);
 }
 
 export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | null; aoFechar: () => void }) {
@@ -79,13 +81,11 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
           </div>
           <h3>Conte rapidinho</h3>
           <textarea className="texto-livre" rows={5} maxLength={2000} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: não liga desde cedo, a luz pisca três vezes e apaga." aria-label="O que aconteceu" />
-          {fonte.demonstracao && (
-            <div className="novo-fotos">
-              {fotos.map((f, i) => <span key={i}><img src={f} alt={`Foto ${i + 1}`} /><BotaoIcone icone="x" nome="Tirar foto" onClick={() => setFotos(fotos.filter((_, j) => j !== i))} /></span>)}
-              {fotos.length < MAX_FOTOS && <Botao tipo="suave" icone="foto" onClick={() => arquivo.current?.click()}>{fotos.length ? 'Mais uma foto' : 'Juntar foto'}</Botao>}
-              <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void escolherFotos(e.target.files)} />
-            </div>
-          )}
+          <div className="novo-fotos">
+            {fotos.map((f, i) => <span key={i}><img src={f} alt={`Foto ${i + 1}`} /><BotaoIcone icone="x" nome="Tirar foto" onClick={() => setFotos(fotos.filter((_, j) => j !== i))} /></span>)}
+            {fotos.length < MAX_FOTOS && <Botao tipo="suave" icone="foto" onClick={() => arquivo.current?.click()}>{fotos.length ? 'Mais uma foto' : 'Juntar foto'}</Botao>}
+            <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void escolherFotos(e.target.files)} />
+          </div>
         </section>
       </div>
       <footer className="novo-pe"><span aria-live="polite">{falta ?? `${sala!.nome}, ${categoria!.nome.toLowerCase()}${usa ? '' : ', urgente'}`}</span><Botao grande icone="campainha" className={abrir.isPending ? 'chamando' : ''} disabled={!!falta || abrir.isPending} onClick={enviar}>{abrir.isPending ? 'Chamando a TI...' : 'Abrir chamado'}</Botao></footer>

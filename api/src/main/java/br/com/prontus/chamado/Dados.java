@@ -4,6 +4,7 @@ import br.com.prontus.cadastro.TipoDeLugar;
 import br.com.prontus.cadastro.Usuario;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** O formato que as telas recebem (o mesmo de web/src/dominio.ts). */
@@ -25,11 +26,16 @@ final class Dados {
     }
 
     record Resumo(long id, Lugar sala, Tipo categoria, Pessoa solicitante, Pessoa tecnico, String descricao, boolean salaUtilizavel,
-                  Prioridade prioridade, Status status, Instant abertoEm, Instant prontoEm, Instant encerradoEm, int versao) {
+                  Prioridade prioridade, LocalDate prazo, Status status, Instant abertoEm, Instant prontoEm, Instant encerradoEm, int versao, Long ultimaFala) {
         static Resumo de(Chamado c) {
+            return de(c, null);
+        }
+
+        /** A última fala é a de outra pessoa: serve para a tela avisar que chegou resposta. */
+        static Resumo de(Chamado c, Long ultimaFala) {
             return new Resumo(c.getId(), new Lugar(c.getSala().getId(), c.getSala().getTipo(), c.getSala().getNome(), c.getSala().getLocal()),
                     new Tipo(c.getCategoria().getId(), c.getCategoria().getNome()), Pessoa.de(c.getSolicitante()), Pessoa.de(c.getTecnico()),
-                    c.getDescricao(), c.isSalaUtilizavel(), c.getPrioridade(), c.getStatus(), c.getAbertoEm(), c.getProntoEm(), c.getEncerradoEm(), c.getVersao());
+                    c.getDescricao(), c.isSalaUtilizavel(), c.getPrioridade(), c.getPrazo(), c.getStatus(), c.getAbertoEm(), c.getProntoEm(), c.getEncerradoEm(), c.getVersao(), ultimaFala);
         }
     }
 
@@ -52,12 +58,12 @@ final class Dados {
     }
 
     record Completo(long id, Lugar sala, Tipo categoria, Pessoa solicitante, Pessoa tecnico, String descricao, boolean salaUtilizavel,
-                    Prioridade prioridade, Status status, Instant abertoEm, Instant prontoEm, Instant encerradoEm, int versao,
+                    Prioridade prioridade, LocalDate prazo, Status status, Instant abertoEm, Instant prontoEm, Instant encerradoEm, int versao,
                     List<Fala> comentarios, List<Mudanca> eventos, List<String> fotos, List<Vizinho> historicoSala) {
-        static Completo de(Chamado c, List<Fala> falas, List<Mudanca> eventos, List<Vizinho> sala) {
+        static Completo de(Chamado c, List<Fala> falas, List<Mudanca> eventos, List<String> fotos, List<Vizinho> sala) {
             var r = Resumo.de(c);
-            return new Completo(r.id(), r.sala(), r.categoria(), r.solicitante(), r.tecnico(), r.descricao(), r.salaUtilizavel(), r.prioridade(), r.status(),
-                    r.abertoEm(), r.prontoEm(), r.encerradoEm(), r.versao(), falas, eventos, List.of(), sala);
+            return new Completo(r.id(), r.sala(), r.categoria(), r.solicitante(), r.tecnico(), r.descricao(), r.salaUtilizavel(), r.prioridade(), r.prazo(), r.status(),
+                    r.abertoEm(), r.prontoEm(), r.encerradoEm(), r.versao(), falas, eventos, fotos, sala);
         }
     }
 }
