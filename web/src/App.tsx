@@ -52,7 +52,9 @@ function Casa({ eu }: { eu: Usuario }) {
   }, [abrir]);
   useAtalhos({ '?': () => setAtalhos(true), n: () => abrir(), ...Object.fromEntries(itens.map((i, n) => [String(n + 1), () => ir(i.tela)])) });
 
-  const sair = async () => { await fonte.sair(); qc.clear(); location.hash = ''; await qc.invalidateQueries(); };
+  const sair = async () => { await fonte.sair(); location.hash = ''; qc.setQueryData(['eu'], null); qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'eu' }); };
+  /** Pela logo. Quem está na demonstração volta para a entrada do site, e não para a escolha de pessoa. */
+  const voltarParaEntrada = async () => { if (visitando) { await fonte.sair(); sairDaDemonstracao(); } else await sair(); };
   const espera = ehDaTI(eu) ? chamados.filter((c) => c.status === 'ABERTO').length : chamados.filter((c) => c.status === 'PRONTO').length;
   // O número também aparece na aba do navegador, para ver de longe.
   useEffect(() => { document.title = espera ? `(${espera}) Prontus` : 'Prontus'; return () => { document.title = 'Prontus'; }; }, [espera]);
@@ -65,7 +67,7 @@ function Casa({ eu }: { eu: Usuario }) {
   return (
     <div className={`casa${tela === 'fila' && rota.id ? ' lendo' : ''}`}>
       <aside className="lateral">
-        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus{visitando && <small>demonstração</small>}</span></p>
+        <Dica texto="Sair e voltar para a entrada" lado="right"><button type="button" className="marca" aria-label="Prontus: sair e voltar para a entrada" onClick={() => void voltarParaEntrada()}><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus{visitando && <small>demonstração</small>}</span></button></Dica>
         <Dica texto="Abrir chamado" tecla="N" lado="right" classe="dica-menu"><BotaoCampainha className="lateral-novo" onClick={() => abrir()}><span>Abrir chamado</span><kbd aria-hidden="true">N</kbd></BotaoCampainha></Dica>
         <Gota ativo={noMenu} eixo="y" className="lateral-menu" role="navigation" aria-label="Menu">
           {itens.map((i, n) => (

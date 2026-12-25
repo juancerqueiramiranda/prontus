@@ -7,7 +7,8 @@
 .painel { min-width: 0; min-height: 0; border-radius: var(--r3); background: var(--painel); box-shadow: var(--sombra); }
 
 /* ---------- Marca ---------- */
-.marca { display: flex; align-items: center; gap: 10px; }
+.marca { display: flex; align-items: center; gap: 10px; border-radius: 10px; text-align: left; transition: opacity .16s; }
+.marca:hover { opacity: .82; }
 .marca-selo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff1f; color: #fff; }
 .marca-nome { font: 700 23px/1 var(--titulo); letter-spacing: -.02em; }
 .marca-nome small { display: block; margin-top: 3px; color: var(--no-menu-suave); font: 500 12px/1 var(--texto); letter-spacing: 0; }

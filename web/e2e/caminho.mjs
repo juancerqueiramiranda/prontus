@@ -190,9 +190,24 @@ try {
   await visita.getByRole('button', { name: /Testar sem criar conta/ }).click();
   await visita.getByRole('button', { name: /Helena/ }).click();
   await visita.getByText('Auditório').first().waitFor();
-  await visita.getByRole('button', { name: 'Sua conta' }).click();
-  await visita.getByRole('menuitem', { name: 'Sair da demonstração' }).click();
+  await visita.getByRole('button', { name: /^Prontus: sair/ }).click();
   await visita.getByLabel('Usuário', { exact: true }).waitFor();
+  assert.equal(new URL(visita.url()).search, '');
+
+  // Sair pelo menu também volta para a entrada na hora, e outra pessoa entra sem ver nada de quem saiu.
+  await admin.getByRole('button', { name: 'Sua conta' }).click();
+  await admin.getByRole('menuitem', { name: 'Sair' }).click();
+  await admin.getByLabel('Usuário', { exact: true }).fill('marina');
+  await admin.getByLabel('Senha', { exact: true }).fill('provisoria-de-teste');
+  await admin.getByRole('button', { name: 'Entrar' }).click();
+  await admin.getByRole('heading', { name: 'Meus chamados' }).waitFor();
+  assert.equal(await admin.locator('a[href="#pessoas"]').count(), 0);
+
+  // Com conta, a logo encerra a sessão de verdade: recarregar não entra de novo.
+  await rafael.getByRole('button', { name: /^Prontus: sair/ }).click();
+  await rafael.getByLabel('Usuário', { exact: true }).waitFor();
+  await rafael.reload();
+  await rafael.getByLabel('Usuário', { exact: true }).waitFor();
   assert.deepEqual(erros, []);
   console.log('Caminho completo: ok');
 } catch (e) {
