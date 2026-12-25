@@ -69,7 +69,7 @@ class ProntusApiTest {
     @BeforeEach
     void preparar() throws Exception {
         banco.execute("truncate evento, comentario, anexo, chamado, ronda, sala, usuario restart identity cascade");
-        sala = salas.save(new Sala("Sala 7", "Bloco A")).getId();
+        sala = salas.save(new Sala("Sala 7", "Bloco A", null)).getId();
         marina = conta("Marina Alves", "marina", Perfil.SOLICITANTE);
         teresa = conta("Teresa Lobo", "teresa", Perfil.SOLICITANTE);
         rafael = conta("Rafael Dias", "rafael", Perfil.TECNICO);
@@ -193,8 +193,9 @@ class ProntusApiTest {
         pedir(helena, HttpMethod.POST, "/api/usuarios", nova).andExpect(status().isCreated()).andExpect(jsonPath("$.login").value("caio")).andExpect(jsonPath("$.senhaHash").doesNotExist());
         pedir(helena, HttpMethod.POST, "/api/usuarios", nova).andExpect(status().isConflict());
         pedir(helena, HttpMethod.POST, "/api/usuarios", nova.replace("12345678", "curta").replace("Caio\",\"senha", "caio2\",\"senha")).andExpect(status().isBadRequest());
-        pedir(rafael, HttpMethod.POST, "/api/salas", "{\"nome\":\"Sala 9\",\"local\":\"\"}").andExpect(status().isForbidden());
-        pedir(helena, HttpMethod.POST, "/api/salas", "{\"nome\":\"sala 7\",\"local\":\"\"}").andExpect(status().isConflict());
+        pedir(rafael, HttpMethod.POST, "/api/salas", lote("Sala 9", "", "")).andExpect(status().isForbidden());
+        pedir(rafael, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d],\"bloco\":\"X\"}".formatted(sala)).andExpect(status().isForbidden());
+        pedir(rafael, HttpMethod.POST, "/api/salas/apagar", "{\"ids\":[%d]}".formatted(sala)).andExpect(status().isForbidden());
         long eu = usuarios.findByLogin("helena").orElseThrow().getId();
         pedir(helena, HttpMethod.PATCH, "/api/usuarios/" + eu, "{\"perfil\":\"SOLICITANTE\"}").andExpect(status().isConflict());
     }
@@ -230,6 +231,54 @@ class ProntusApiTest {
         pedir(helena, HttpMethod.POST, "/api/salas/" + sala + "/rondas", "{\"tudoCerto\":true}").andExpect(status().isNoContent());
         pedir(rafael, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$[0].ronda.por").value("Helena Prado")).andExpect(jsonPath("$[0].ronda.tudoCerto").value(true));
         pedir(marina, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$[0].ronda").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("400 salas entram de uma vez, e as que já existem no mesmo lugar são puladas")
+    void salasEmLote() throws Exception {
+        var muitas = java.util.stream.IntStream.rangeClosed(1, 400).mapToObj(n -> "{\"nome\":\"Sala %d\",\"bloco\":\"Bloco  B \",\"andar\":\"1º andar\"}".formatted(n))
+                .collect(java.util.stream.Collectors.joining(",", "{\"salas\":[", "]}"));
+        pedir(helena, HttpMethod.POST, "/api/salas", muitas).andExpect(status().isCreated()).andExpect(jsonPath("$.criadas").value(400)).andExpect(jsonPath("$.repetidas").value(0));
+        pedir(helena, HttpMethod.POST, "/api/salas", muitas).andExpect(jsonPath("$.criadas").value(0)).andExpect(jsonPath("$.repetidas").value(400));
+        pedir(marina, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$", hasSize(401)));
+        // A Sala 7 do Bloco A já existia, e a do Bloco B é outra. Só maiúscula diferente não cria outra.
+        pedir(helena, HttpMethod.POST, "/api/salas", lote("SALA 7", "bloco a", "")).andExpect(jsonPath("$.criadas").value(0));
+        assertThat(banco.queryForObject("select count(*) from sala where nome = 'Sala 7' and local in ('Bloco A', 'Bloco B')", Integer.class)).isEqualTo(2);
+
+        pedir(helena, HttpMethod.POST, "/api/salas", "{\"salas\":[]}").andExpect(status().isBadRequest());
+        pedir(helena, HttpMethod.POST, "/api/salas", lote(" ", "", "")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value("Toda sala precisa de um nome."));
+        pedir(helena, HttpMethod.POST, "/api/salas", lote("x".repeat(81), "", "")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("mudar o nome ou o lugar da sala aparece nos chamados, e duas iguais no mesmo lugar não passam")
+    void mudarSalas() throws Exception {
+        long id = abrir(marina, true);
+        pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d],\"nome\":\"Sala 107\",\"bloco\":\"Bloco A\",\"andar\":\"1º andar\"}".formatted(sala)).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.sala.nome").value("Sala 107")).andExpect(jsonPath("$.sala.local").value("Bloco A, 1º andar"));
+
+        long outra = salas.save(new Sala("Sala 107", "Bloco B", "1º andar")).getId();
+        pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d,%d],\"bloco\":\"Bloco C\",\"andar\":\"\"}".formatted(sala, outra)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Já existe uma sala com esse nome nesse lugar."));
+        assertThat(salas.findById(sala).orElseThrow().getBloco()).isEqualTo("Bloco A");
+        pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d,%d],\"nome\":\"X\"}".formatted(sala, outra)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("apagar sala guarda o histórico, recusa a que tem chamado em aberto e libera o nome")
+    void apagarSalas() throws Exception {
+        long semUso = salas.save(new Sala("Sala 8", "Bloco A", null)).getId();
+        long id = abrir(marina, true);
+        String asDuas = "{\"ids\":[%d,%d]}".formatted(sala, semUso);
+        pedir(helena, HttpMethod.POST, "/api/salas/apagar", asDuas).andExpect(status().isConflict()).andExpect(jsonPath("$.mensagem").value("Sala 7 tem chamado em aberto. Resolva antes de apagar."));
+        assertThat(salas.existsById(semUso)).isTrue();
+
+        agir(marina, id, "CANCELAR", 0).andExpect(status().isNoContent());
+        pedir(helena, HttpMethod.POST, "/api/salas/apagar", asDuas).andExpect(status().isNoContent());
+        assertThat(salas.existsById(semUso)).isFalse();
+        assertThat(salas.findById(sala).orElseThrow().isAtiva()).isFalse();
+        pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.sala.nome").value("Sala 7"));
+        pedir(helena, HttpMethod.POST, "/api/salas", lote("Sala 7", "Bloco A", "")).andExpect(jsonPath("$.criadas").value(1));
     }
 
     @Test
@@ -346,6 +395,10 @@ class ProntusApiTest {
         assertThat(cookie.isHttpOnly()).isTrue();
         assertThat(cookie.getSecure()).isTrue();
         return cookie;
+    }
+
+    private static String lote(String nome, String bloco, String andar) {
+        return "{\"salas\":[{\"nome\":\"%s\",\"bloco\":\"%s\",\"andar\":\"%s\"}]}".formatted(nome, bloco, andar);
     }
 
     private ResultActions entrar(String login, String senha) throws Exception {

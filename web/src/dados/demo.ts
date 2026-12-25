@@ -1,14 +1,15 @@
 import {
-  DESTINO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, ehDaTI, primeiroNome,
+  DESTINO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, ehDaTI, estaNaFila, primeiroNome,
   type Categoria, type Chamado, type ChamadoResumo, type Evento, type Prioridade, type Sala, type Status, type Usuario,
 } from '../dominio';
+import { chaveDaSala, conferir, localDe } from '../lugares';
 import { Aviso, type Fonte } from './fonte';
 
 // Demonstração: as mesmas regras da API, com os dados guardados só neste navegador.
 type Guardado = Omit<Chamado, 'historicoSala'>;
 interface Banco { usuarios: Usuario[]; salas: Sala[]; categorias: Categoria[]; chamados: Guardado[]; sessao: number | null; seq: number }
 
-const CHAVE = 'prontus-demo-1';
+const CHAVE = 'prontus-demo-2';
 const MIN = 60_000; const H = 60 * MIN; const D = 24 * H;
 
 function semear(): Banco {
@@ -23,9 +24,9 @@ function semear(): Banco {
     .map((nome, i) => ({ id: i + 1, nome }));
   const salas: Sala[] = ([
     ['Sala 3', 'Bloco A', 3 * H], ['Sala 7', 'Bloco A', 27 * H], ['Sala 12', 'Bloco B', 26 * H], ['Laboratório 2', 'Bloco B', 2 * H],
-    ['Auditório', 'Térreo', 4 * D], ['Recepção', 'Térreo', 3 * H], ['Biblioteca', 'Bloco C', 6 * D], ['Coordenação', 'Bloco C', null],
-  ] as [string, string, number | null][]).map(([nome, local, t], i) => ({
-    id: i + 1, nome, local, ativa: true, ronda: t === null ? null : { em: ha(t), por: 'Rafael Dias', tudoCerto: ![2, 4].includes(i) },
+    ['Auditório', 'Bloco C', 4 * D], ['Recepção', 'Bloco C', 3 * H], ['Biblioteca', 'Bloco C', 6 * D], ['Coordenação', 'Bloco C', null],
+  ] as [string, string, number | null][]).map(([nome, bloco, t], i) => ({
+    id: i + 1, nome, bloco, andar: 'Térreo', local: `${bloco}, Térreo`, ativa: true, ronda: t === null ? null : { em: ha(t), por: 'Rafael Dias', tudoCerto: ![2, 4].includes(i) },
   }));
   const p = (id: number) => { const u = usuarios[id - 1]!; return { id: u.id, nome: u.nome }; };
   let ev = 1; let co = 1;
@@ -153,9 +154,24 @@ export const fonteDemo: Fonte = {
     c.comentarios.push({ id: banco.seq++, autor: pessoa(u), texto: texto.trim(), interno: interno && ehDaTI(u), em: new Date().toISOString() }); gravar();
   }),
   salas: () => depois(() => banco.salas),
-  criarSala: (nome, local) => depois(() => {
-    if (banco.salas.some((s) => s.nome.toLowerCase() === nome.trim().toLowerCase())) throw new Aviso(`Já existe uma sala chamada ${nome.trim()}.`);
-    banco.salas.push({ id: banco.seq++, nome: nome.trim(), local: local.trim() || null, ativa: true, ronda: null }); gravar();
+  criarSalas: (novas) => depois(() => {
+    const { criar, repetidas } = conferir(novas, banco.salas);
+    for (const n of criar) { const lugar = { bloco: n.bloco || null, andar: n.andar || null }; banco.salas.push({ id: banco.seq++, nome: n.nome, ...lugar, local: localDe(lugar), ativa: true, ronda: null }); }
+    gravar(); return { criadas: criar.length, repetidas };
+  }),
+  mudarSalas: (ids, para) => depois(() => {
+    const lugar = { bloco: para.bloco || null, andar: para.andar || null }; const mudam = new Set(ids);
+    const depoisDe = banco.salas.filter((s) => s.ativa).map((s) => (mudam.has(s.id) ? { ...s, ...lugar, nome: para.nome ?? s.nome, local: localDe(lugar) } : s));
+    if (new Set(depoisDe.map(chaveDaSala)).size < depoisDe.length) throw new Aviso('Já existe uma sala com esse nome nesse lugar.');
+    banco.salas = [...depoisDe, ...banco.salas.filter((s) => !s.ativa)];
+    for (const c of banco.chamados) { const s = mudam.has(c.sala.id) && depoisDe.find((x) => x.id === c.sala.id); if (s) c.sala = { id: s.id, nome: s.nome, local: s.local }; }
+    gravar();
+  }),
+  apagarSalas: (ids) => depois(() => {
+    const ocupada = banco.chamados.find((c) => ids.includes(c.sala.id) && estaNaFila(c));
+    if (ocupada) throw new Aviso(`${ocupada.sala.nome} tem chamado em aberto. Resolva antes de apagar.`);
+    for (const s of banco.salas) if (ids.includes(s.id)) s.ativa = false;
+    gravar();
   }),
   registrarRonda: (id, tudoCerto) => depois(() => { banco.salas.find((s) => s.id === id)!.ronda = { em: new Date().toISOString(), por: eu().nome, tudoCerto }; gravar(); }),
   categorias: () => depois(() => banco.categorias),

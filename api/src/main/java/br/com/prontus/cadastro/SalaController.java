@@ -4,11 +4,15 @@ import br.com.prontus.Problema;
 import br.com.prontus.seguranca.Logado;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,7 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -26,8 +33,25 @@ import java.util.stream.Collectors;
 @RequestMapping("/api")
 class SalaController {
 
-    record Nova(@NotBlank(message = "Digite o nome da sala.") @Size(max = 80, message = "Nome longo demais.") String nome,
-                @Size(max = 80, message = "Bloco ou andar longo demais.") String local) {
+    record Nova(@NotBlank(message = "Toda sala precisa de um nome.") @Size(max = 80, message = "Nome longo demais.") String nome,
+                @Size(max = 80, message = "Nome do bloco longo demais.") String bloco,
+                @Size(max = 40, message = "Nome do andar longo demais.") String andar) {
+    }
+
+    record Lote(@NotEmpty(message = "Nenhuma sala para criar.") @Size(max = 1000, message = "Crie até 1000 salas de cada vez.") List<@Valid @NotNull Nova> salas) {
+    }
+
+    record Criadas(int criadas, int repetidas) {
+    }
+
+    /** Sem nome, muda só o lugar. */
+    record Mudanca(@NotEmpty(message = "Escolha as salas.") @Size(max = 5000, message = "Salas demais de uma vez.") List<@NotNull Long> ids,
+                   @Size(max = 80, message = "Nome longo demais.") String nome,
+                   @Size(max = 80, message = "Nome do bloco longo demais.") String bloco,
+                   @Size(max = 40, message = "Nome do andar longo demais.") String andar) {
+    }
+
+    record Escolhidas(@NotEmpty(message = "Escolha as salas.") @Size(max = 5000, message = "Salas demais de uma vez.") List<@NotNull Long> ids) {
     }
 
     record Visita(boolean tudoCerto) {
@@ -39,7 +63,7 @@ class SalaController {
         }
     }
 
-    record SalaDados(long id, String nome, String local, boolean ativa, RondaDados ronda) {
+    record SalaDados(long id, String nome, String bloco, String andar, String local, boolean ativa, RondaDados ronda) {
     }
 
     record CategoriaDados(long id, String nome) {
@@ -65,17 +89,58 @@ class SalaController {
     public List<SalaDados> todas(@AuthenticationPrincipal Logado quem) {
         var ultimas = quem.daTI() ? rondas.ultimas().stream().collect(Collectors.toMap(r -> r.getSala().getId(), Function.identity())) : java.util.Map.<Long, Ronda>of();
         return salas.findAllByOrderByNome().stream()
-                .map(s -> new SalaDados(s.getId(), s.getNome(), s.getLocal(), s.isAtiva(), RondaDados.de(ultimas.get(s.getId())))).toList();
+                .map(s -> new SalaDados(s.getId(), s.getNome(), s.getBloco(), s.getAndar(), s.getLocal(), s.isAtiva(), RondaDados.de(ultimas.get(s.getId())))).toList();
     }
 
+    /** Cria uma ou centenas. As que já existem no mesmo lugar são puladas, então dá para repetir o pedido sem medo. */
     @PostMapping("/salas")
     @ResponseStatus(HttpStatus.CREATED)
-    SalaDados criar(@Valid @RequestBody Nova nova) {
-        if (salas.existsByNomeIgnoreCase(nova.nome().strip())) {
-            throw Problema.conflito("Já existe uma sala chamada " + nova.nome().strip() + ".");
+    @Transactional
+    public Criadas criar(@Valid @RequestBody Lote lote) {
+        var unicas = new LinkedHashMap<String, Sala>();
+        for (var n : lote.salas()) {
+            var s = new Sala(n.nome(), n.bloco(), n.andar());
+            unicas.putIfAbsent((s.getNome() + "\n" + s.getBloco() + "\n" + s.getAndar()).toLowerCase(Locale.ROOT), s);
         }
-        var s = salas.save(new Sala(nova.nome(), nova.local()));
-        return new SalaDados(s.getId(), s.getNome(), s.getLocal(), s.isAtiva(), null);
+        int criadas = salas.criar(coluna(unicas.values(), Sala::getNome), coluna(unicas.values(), Sala::getBloco), coluna(unicas.values(), Sala::getAndar));
+        return new Criadas(criadas, lote.salas().size() - criadas);
+    }
+
+    @PatchMapping("/salas")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void mudar(@Valid @RequestBody Mudanca m) {
+        if (m.nome() != null && (m.nome().isBlank() || m.ids().size() > 1)) {
+            throw new Problema(HttpStatus.BAD_REQUEST, m.nome().isBlank() ? "Toda sala precisa de um nome." : "Mude o nome de uma sala por vez.");
+        }
+        for (var s : salas.findByIdInAndAtivaTrue(m.ids())) {
+            if (m.nome() != null) {
+                s.renomear(m.nome());
+            }
+            s.mudarPara(m.bloco(), m.andar());
+        }
+        try {
+            salas.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw Problema.conflito("Já existe uma sala com esse nome nesse lugar.");
+        }
+    }
+
+    @PostMapping("/salas/apagar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void apagar(@Valid @RequestBody Escolhidas e) {
+        var ocupadas = salas.comChamadoAberto(e.ids());
+        if (!ocupadas.isEmpty()) {
+            throw Problema.conflito(ocupadas.size() == 1 ? ocupadas.getFirst() + " tem chamado em aberto. Resolva antes de apagar."
+                    : ocupadas.size() + " dessas salas têm chamado em aberto. Resolva antes de apagar.");
+        }
+        salas.apagarSemUso(e.ids());
+        salas.desativar(e.ids());
+    }
+
+    private static String[] coluna(Collection<Sala> salas, Function<Sala, String> parte) {
+        return salas.stream().map(parte).map(t -> t == null ? "" : t).toArray(String[]::new);
     }
 
     @PostMapping("/salas/{id}/rondas")

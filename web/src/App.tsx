@@ -9,6 +9,7 @@ import { mudarSom, somLigado, tocarCampainha } from './som';
 import { Comando } from './telas/Comando';
 import { Entrar } from './telas/Entrar';
 import { Fila } from './telas/Fila';
+import { Lugares } from './telas/Lugares';
 import { NovoChamado } from './telas/NovoChamado';
 import { Pessoas } from './telas/Pessoas';
 import { Relatorios } from './telas/Relatorios';
@@ -39,7 +40,8 @@ function Casa({ eu }: { eu: Usuario }) {
   const [novo, setNovo] = useState<{ sala: number | null } | null>(null); const [comando, setComando] = useState(false); const [atalhos, setAtalhos] = useState(false);
   const { data: chamados = [] } = useChamados();
   const abrir = useCallback((sala?: number) => setNovo({ sala: sala ?? null }), []);
-  const permitida = itens.some((i) => i.tela === rota.tela); const tela: Tela = permitida ? rota.tela : 'fila';
+  const permitida = itens.some((i) => i.tela === rota.tela) || (rota.tela === 'lugares' && eu.perfil === 'ADMIN'); const tela: Tela = permitida ? rota.tela : 'fila';
+  const noMenu: Tela = tela === 'lugares' ? 'salas' : tela;
 
   useEffect(() => {
     const ouvir = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setComando(true); } };
@@ -62,10 +64,10 @@ function Casa({ eu }: { eu: Usuario }) {
       <aside className="lateral">
         <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
         <Dica texto="Abrir chamado" tecla="N" lado="right" classe="dica-menu"><BotaoCampainha className="lateral-novo" onClick={() => abrir()}><span>Abrir chamado</span><kbd aria-hidden="true">N</kbd></BotaoCampainha></Dica>
-        <Gota ativo={tela} eixo="y" className="lateral-menu" role="navigation" aria-label="Menu">
+        <Gota ativo={noMenu} eixo="y" className="lateral-menu" role="navigation" aria-label="Menu">
           {itens.map((i, n) => (
             <Dica key={i.tela} texto={i.nome} tecla={String(n + 1)} lado="right" classe="dica-menu">
-              <a href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={21} /><span>{i.nome}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
+              <a href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === noMenu ? 'page' : undefined}><Icone nome={i.icone} t={21} /><span>{i.nome}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
             </Dica>
           ))}
         </Gota>
@@ -79,6 +81,7 @@ function Casa({ eu }: { eu: Usuario }) {
       <main className="palco" key={tela}>
         {tela === 'fila' && <Fila id={rota.id} aoAbrir={() => abrir()} aoBuscar={() => setComando(true)} />}
         {tela === 'salas' && <Salas aoAbrir={abrir} />}
+        {tela === 'lugares' && <Lugares />}
         {tela === 'ronda' && <Ronda aoAbrir={abrir} />}
         {tela === 'relatorios' && <Relatorios />}
         {tela === 'pessoas' && <Pessoas />}
@@ -86,8 +89,8 @@ function Casa({ eu }: { eu: Usuario }) {
 
       <nav className="barra" aria-label="Menu">
         {itens.length === 1 ? <BotaoCampainha className="botao botao-cheio botao-grande barra-novo" onClick={() => abrir()}>Abrir chamado</BotaoCampainha> : (
-        <Gota ativo={tela} className="barra-menu">
-          {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={22} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
+        <Gota ativo={noMenu} className="barra-menu">
+          {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === noMenu ? 'page' : undefined}><Icone nome={i.icone} t={22} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
         </Gota>
         )}
         <hr />

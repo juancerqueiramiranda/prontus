@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 import { Aviso, fonte } from './dados';
-import type { Usuario } from './dominio';
+import type { Sala, Usuario } from './dominio';
+import { ordemDasSalas } from './lugares';
 import { avisar } from './ui/basicos';
 
 export const Sessao = createContext<Usuario | null>(null);
@@ -10,7 +11,8 @@ export const useEu = () => useContext(Sessao)!;
 const vivo = { refetchInterval: fonte.demonstracao ? (false as const) : 15_000 };
 export const useChamados = () => useQuery({ queryKey: ['chamados'], queryFn: fonte.chamados, ...vivo });
 export const useChamado = (id: number) => useQuery({ queryKey: ['chamado', id], queryFn: () => fonte.chamado(id), retry: false, ...vivo });
-export const useSalas = () => useQuery({ queryKey: ['salas'], queryFn: fonte.salas });
+const emOrdem = (salas: Sala[]) => [...salas].sort(ordemDasSalas);
+export const useSalas = () => useQuery({ queryKey: ['salas'], queryFn: fonte.salas, select: emOrdem });
 export const useCategorias = () => useQuery({ queryKey: ['categorias'], queryFn: fonte.categorias, staleTime: Infinity });
 export const useUsuarios = () => useQuery({ queryKey: ['usuarios'], queryFn: fonte.usuarios });
 

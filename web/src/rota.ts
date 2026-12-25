@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
 // O endereço fica depois do #, assim funciona igual no site e no programa.
-export type Tela = 'fila' | 'salas' | 'ronda' | 'relatorios' | 'pessoas';
+export type Tela = 'fila' | 'salas' | 'lugares' | 'ronda' | 'relatorios' | 'pessoas';
 export interface Rota { tela: Tela; id: number | null }
-const TELAS: Tela[] = ['fila', 'salas', 'ronda', 'relatorios', 'pessoas'];
+const TELAS: Tela[] = ['fila', 'salas', 'lugares', 'ronda', 'relatorios', 'pessoas'];
 
 let texto = ''; let rota: Rota = { tela: 'fila', id: null };
 function ler(): Rota {

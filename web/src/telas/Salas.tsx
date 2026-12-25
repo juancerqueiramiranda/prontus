@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useChamados, useEu, useMudar, useSalas } from '../consultas';
-import { fonte } from '../dados';
+import { useChamados, useEu, useSalas } from '../consultas';
 import { estaNaFila, haQuanto, semAcento, type ChamadoResumo, type Sala } from '../dominio';
-import { Botao, BotaoCampainha, Campo, Dica, Janela, Vazio, avisar } from '../ui/basicos';
+import { ir } from '../rota';
+import { Botao, BotaoCampainha, Dica, Vazio } from '../ui/basicos';
 import { Icone, iconeDaCategoria } from '../ui/Icone';
+import { CadastrarSalas } from './CadastrarSalas';
 
 export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
   const eu = useEu(); const { data: salas = [], isPending } = useSalas(); const { data: chamados = [], isPending: carregando } = useChamados();
@@ -21,7 +22,7 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
       <header className="pagina-topo">
         <div><h1>Salas com problema</h1><p>Só aparecem as salas com chamado em aberto. Para achar outra, use a busca.</p></div>
         <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" aria-label="Procurar sala" /></div>
-        {eu.perfil === 'ADMIN' && <Botao icone="mais" onClick={() => setNova(true)}>Nova sala</Botao>}
+        {eu.perfil === 'ADMIN' && <div className="salas-acoes"><Botao tipo="suave" onClick={() => ir('lugares')}>Todas as salas</Botao><Botao icone="mais" onClick={() => setNova(true)}>Cadastrar salas</Botao></div>}
       </header>
       {!isPending && !carregando && !lista.length && <Vazio icone={procura ? 'porta' : 'pronto'} titulo={procura ? 'Nenhuma sala com esse nome' : 'Nenhuma sala com problema'} />}
       <ul className="salas">
@@ -41,21 +42,7 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
           );
         })}
       </ul>
-      {nova && <NovaSala aoFechar={() => setNova(false)} />}
+      {nova && <CadastrarSalas aoFechar={() => setNova(false)} />}
     </section>
-  );
-}
-
-function NovaSala({ aoFechar }: { aoFechar: () => void }) {
-  const [nome, setNome] = useState(''); const [local, setLocal] = useState('');
-  const criar = useMudar(() => fonte.criarSala(nome, local), () => { avisar(`${nome.trim()} criada.`); aoFechar(); });
-  return (
-    <Janela aberta titulo="Nova sala" aoFechar={aoFechar}>
-      <form className="janela-corpo" onSubmit={(e) => { e.preventDefault(); criar.mutate(undefined); }}>
-        <Campo rotulo="Nome da sala" icone="porta" autoFocus maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} />
-        <Campo rotulo="Bloco ou andar" maxLength={80} value={local} onChange={(e) => setLocal(e.target.value)} />
-        <div className="janela-pe"><Botao tipo="suave" onClick={aoFechar}>Voltar</Botao><Botao type="submit" disabled={!nome.trim() || criar.isPending}>Criar sala</Botao></div>
-      </form>
-    </Janela>
   );
 }

@@ -1,23 +1,26 @@
+import { useState } from 'react';
 import { useMudar, useSalas } from '../consultas';
 import { fonte } from '../dados';
 import { haQuanto, primeiroNome, type Sala } from '../dominio';
 import { Botao, Dica, avisar } from '../ui/basicos';
 import { Icone } from '../ui/Icone';
+import { FiltroDeBloco, noBloco } from '../ui/FiltroDeBloco';
 
 const hoje = (s: Sala) => !!s.ronda && new Date(s.ronda.em).toDateString() === new Date().toDateString();
 
 /** A volta pelas salas: em cada uma, um toque diz se está tudo certo ou se tem problema. */
 export function Ronda({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
-  const { data: salas = [] } = useSalas();
+  const { data: salas = [] } = useSalas(); const [bloco, setBloco] = useState<string | null>(null);
   const marcar = useMudar(({ s, ok }: { s: Sala; ok: boolean }) => fonte.registrarRonda(s.id, ok), (_r, { s, ok }) => { if (ok) avisar(`${s.nome} conferida.`); else aoAbrir(s.id); });
-  const ativas = salas.filter((s) => s.ativa); const feitas = ativas.filter(hoje);
+  const todas = salas.filter((s) => s.ativa); const ativas = todas.filter((s) => noBloco(s, bloco)); const feitas = ativas.filter(hoje);
   const faltam = ativas.filter((s) => !hoje(s)).sort((a, b) => (a.ronda?.em ?? '').localeCompare(b.ronda?.em ?? ''));
   return (
     <section className="painel pagina">
       <header className="ronda-topo">
         <h1>Ronda de hoje</h1>
         <p>{!ativas.length ? 'Nenhuma sala cadastrada.' : !faltam.length ? 'Todas as salas conferidas.' : `Faltam ${faltam.length} de ${ativas.length} salas. As que estão há mais tempo sem visita vêm primeiro.`}</p>
-        <div className="ronda-barra" role="progressbar" aria-valuemin={0} aria-valuemax={ativas.length} aria-valuenow={feitas.length} aria-label="Salas conferidas hoje">
+        <FiltroDeBloco salas={todas} valor={bloco} aoMudar={setBloco} />
+        <div className={`ronda-barra${ativas.length > 60 ? ' muitas' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={ativas.length} aria-valuenow={feitas.length} aria-label="Salas conferidas hoje">
           {/* Um pedaço para cada sala, na ordem em que foram feitas. */}
           {[...feitas, ...faltam].map((s) => <Dica key={s.id} texto={s.nome}><i className={hoje(s) ? (s.ronda!.tudoCerto ? 'boa' : 'ruim') : ''} /></Dica>)}
         </div>

@@ -5,7 +5,7 @@ export type Acao = 'ASSUMIR' | 'AGUARDAR' | 'RETOMAR' | 'CONCLUIR' | 'CONFIRMAR'
 
 export interface Usuario { id: number; nome: string; login: string; perfil: Perfil; ativo: boolean }
 export interface Pessoa { id: number; nome: string }
-export interface Sala { id: number; nome: string; local: string | null; ativa: boolean; ronda: Ronda | null }
+export interface Sala { id: number; nome: string; bloco: string | null; andar: string | null; /** Bloco e andar juntos, para mostrar. */ local: string | null; ativa: boolean; ronda: Ronda | null }
 export interface Ronda { em: string; por: string; tudoCerto: boolean }
 export interface Categoria { id: number; nome: string }
 export interface Comentario { id: number; autor: Pessoa; texto: string; interno: boolean; em: string }

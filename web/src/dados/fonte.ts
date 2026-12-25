@@ -1,4 +1,5 @@
 import type { Acao, Categoria, Chamado, ChamadoResumo, NovoChamado, Perfil, Prioridade, Sala, Usuario } from '../dominio';
+import type { SalaNova } from '../lugares';
 
 export interface PessoaNova { nome: string; login: string; senha: string; perfil: Perfil }
 
@@ -19,7 +20,12 @@ export interface Fonte {
   priorizar(id: number, prioridade: Prioridade, versao: number): Promise<void>;
   comentar(id: number, texto: string, interno: boolean): Promise<void>;
   salas(): Promise<Sala[]>;
-  criarSala(nome: string, local: string): Promise<void>;
+  /** Cria uma ou centenas. As que já existem no mesmo lugar são puladas. */
+  criarSalas(novas: SalaNova[]): Promise<{ criadas: number; repetidas: number }>;
+  /** Muda o lugar de várias, ou também o nome quando é uma só. */
+  mudarSalas(ids: number[], para: { nome?: string; bloco: string; andar: string }): Promise<void>;
+  /** As que já tiveram chamado saem das telas, mas o histórico fica. */
+  apagarSalas(ids: number[]): Promise<void>;
   registrarRonda(salaId: number, tudoCerto: boolean): Promise<void>;
   categorias(): Promise<Categoria[]>;
   usuarios(): Promise<Usuario[]>;

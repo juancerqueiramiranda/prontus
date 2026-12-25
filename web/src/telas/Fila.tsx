@@ -78,7 +78,7 @@ function Linha({ c, marcado, ti }: { c: ChamadoResumo; marcado: boolean; ti: boo
     <li>
       <a href={`#fila-${c.id}`} className={`linha${marcado ? ' marcada' : ''}`} aria-current={marcado || undefined}>
         <span className={`peca peca-${tom}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={22} peso="duo" /></span>
-        <span className="linha-texto"><strong>{c.sala.nome}<em>{c.categoria.nome}</em></strong><span>{c.descricao}</span></span>
+        <span className="linha-texto"><strong>{c.sala.nome}<em>{c.categoria.nome}{c.sala.local && `, ${c.sala.local}`}</em></strong><span>{c.descricao}</span></span>
         <span className="linha-lado"><time dateTime={c.abertoEm}>{haQuanto(c.status === 'ENCERRADO' && c.encerradoEm ? c.encerradoEm : c.abertoEm)}</time>
           <span>{ti && c.tecnico && <Avatar pessoa={c.tecnico} t={20} dica={false} />}<i className={`sit-${c.status}`} role="img" aria-label={NOME_STATUS[c.status]} title={NOME_STATUS[c.status]}><Icone nome={ICONE_STATUS[c.status]} t={18} /></i></span></span>
       </a>

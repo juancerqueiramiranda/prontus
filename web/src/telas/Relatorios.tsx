@@ -19,7 +19,7 @@ export function Relatorios() {
       const fim = agora - (SEMANAS - 1 - i) * 7 * DIA; const n = noPeriodo.filter((c) => t(c.abertoEm) <= fim && t(c.abertoEm) > fim - 7 * DIA).length;
       return { n, rotulo: new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'numeric' }).format(fim - 6 * DIA) };
     });
-    return { mes: mes.length, parou: mes.filter((c) => !c.salaUtilizavel).length, meio: tempos.length ? tempos[Math.floor(tempos.length / 2)]! : null, semanas, salas: contar(noPeriodo.map((c: ChamadoResumo) => c.sala.nome)), tipos: contar(noPeriodo.map((c) => c.categoria.nome)) };
+    return { mes: mes.length, parou: mes.filter((c) => !c.salaUtilizavel).length, meio: tempos.length ? tempos[Math.floor(tempos.length / 2)]! : null, semanas, salas: contar(noPeriodo.map((c: ChamadoResumo) => (c.sala.local ? `${c.sala.nome}, ${c.sala.local}` : c.sala.nome))), tipos: contar(noPeriodo.map((c) => c.categoria.nome)) };
   }, [data]);
   const topo = Math.max(1, ...r.semanas.map((s) => s.n));
   return (
