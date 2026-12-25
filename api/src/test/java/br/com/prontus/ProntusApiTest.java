@@ -200,6 +200,28 @@ class ProntusApiTest {
     }
 
     @Test
+    @DisplayName("quem cria a própria conta já entra, mas só como solicitante")
+    void cadastro() throws Exception {
+        String nova = "{\"nome\":\"Caio Menezes\",\"login\":\"Caio\",\"senha\":\"12345678\",\"perfil\":\"ADMIN\"}";
+        var caio = cadastrar(nova).andExpect(status().isCreated()).andExpect(jsonPath("$.login").value("caio"))
+                .andExpect(jsonPath("$.perfil").value("SOLICITANTE")).andReturn().getResponse().getCookie("prontus");
+        pedir(caio, HttpMethod.GET, "/api/eu", null).andExpect(status().isOk()).andExpect(jsonPath("$.nome").value("Caio Menezes"));
+        pedir(caio, HttpMethod.GET, "/api/usuarios", null).andExpect(status().isForbidden());
+        cadastrar(nova).andExpect(status().isConflict());
+        cadastrar(nova.replace("12345678", "curta")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("um robô não enche o banco de contas")
+    void tetoDeCadastro() throws Exception {
+        banco.update("insert into usuario (nome, login, senha_hash, perfil) select 'Robô', 'robo' || n, 'x', 'SOLICITANTE' from generate_series(1, 30) n");
+        String nova = "{\"nome\":\"Caio Menezes\",\"login\":\"caio\",\"senha\":\"12345678\"}";
+        cadastrar(nova).andExpect(status().isTooManyRequests());
+        banco.update("update usuario set criado_em = now() - interval '2 hours'");
+        cadastrar(nova).andExpect(status().isCreated());
+    }
+
+    @Test
     @DisplayName("a ronda guarda a última visita e só a TI enxerga")
     void ronda() throws Exception {
         pedir(rafael, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$[0].ronda").value(nullValue()));
@@ -223,6 +245,10 @@ class ProntusApiTest {
 
     private ResultActions entrar(String login, String senha) throws Exception {
         return mvc.perform(post("/api/entrar").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(login, senha)));
+    }
+
+    private ResultActions cadastrar(String corpo) throws Exception {
+        return mvc.perform(post("/api/cadastro").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo));
     }
 
     private ResultActions pedir(Cookie quem, HttpMethod metodo, String caminho, String corpo) throws Exception {

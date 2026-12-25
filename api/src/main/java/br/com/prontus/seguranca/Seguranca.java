@@ -31,7 +31,7 @@ class Seguranca {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new FiltroDeSessao(sessao, usuarios), AuthorizationFilter.class)
                 .authorizeHttpRequests(r -> r
-                        .requestMatchers(HttpMethod.POST, "/api/entrar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/entrar", "/api/cadastro").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/salas").hasRole("ADMIN")

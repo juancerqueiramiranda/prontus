@@ -105,6 +105,12 @@ export const fonteDemo: Fonte = {
     if (!u) throw new Aviso('Usuário ou senha não conferem.');
     banco.sessao = u.id; gravar(); return u;
   }),
+  cadastrar: (n) => depois(() => {
+    const login = n.login.trim().toLowerCase();
+    if (banco.usuarios.some((u) => u.login === login)) throw new Aviso(`O usuário ${login} já existe. Escolha outro.`);
+    const u: Usuario = { id: banco.seq++, nome: n.nome.trim(), login, perfil: 'SOLICITANTE', ativo: true };
+    banco.usuarios.push(u); banco.sessao = u.id; gravar(); return u;
+  }),
   sair: () => depois(() => { banco.sessao = null; gravar(); }),
   chamados: () => depois(() => { const u = eu(); return banco.chamados.filter((c) => ehDaTI(u) || c.solicitante.id === u.id).map(resumir); }),
   chamado: (id) => depois(() => {

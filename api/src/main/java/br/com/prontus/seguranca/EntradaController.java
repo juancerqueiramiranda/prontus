@@ -1,11 +1,14 @@
 package br.com.prontus.seguranca;
 
 import br.com.prontus.Problema;
+import br.com.prontus.cadastro.Perfil;
 import br.com.prontus.cadastro.Usuario;
 import br.com.prontus.cadastro.UsuarioDados;
 import br.com.prontus.cadastro.Usuarios;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -18,6 +21,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
+import java.time.Duration;
+
 @RestController
 @RequestMapping("/api")
 class EntradaController {
@@ -26,17 +32,29 @@ class EntradaController {
                   @NotBlank(message = "Digite a senha.") @Size(max = 72, message = "Senha longa demais.") String senha) {
     }
 
+    /** Sem perfil: quem se cadastra sozinho só abre chamados, e o admin muda isso depois em Pessoas. */
+    record Cadastro(@NotBlank(message = "Digite o nome.") @Size(max = 120, message = "Nome longo demais.") String nome,
+                    @NotBlank(message = "Digite o usuário.")
+                    @Pattern(regexp = "\\s*[A-Za-z0-9._-]{2,60}\\s*", message = "O usuário aceita letras sem acento, números, ponto e traço.") String login,
+                    @NotNull(message = "Digite a senha.") @Size(min = 8, max = 72, message = "A senha precisa ter de 8 a 72 caracteres.") String senha) {
+    }
+
+    /** O cadastro é aberto a qualquer um na internet: este teto impede que um robô encha o banco. */
+    static final int CONTAS_POR_HORA = 30;
+
     private final Usuarios usuarios;
     private final PasswordEncoder senhas;
     private final Sessao sessao;
     private final FreioDeLogin freio;
+    private final Clock relogio;
     private final String senhaDeNinguem;
 
-    EntradaController(Usuarios usuarios, PasswordEncoder senhas, Sessao sessao, FreioDeLogin freio) {
+    EntradaController(Usuarios usuarios, PasswordEncoder senhas, Sessao sessao, FreioDeLogin freio, Clock relogio) {
         this.usuarios = usuarios;
         this.senhas = senhas;
         this.sessao = sessao;
         this.freio = freio;
+        this.relogio = relogio;
         this.senhaDeNinguem = senhas.encode("ninguém entra com esta");
     }
 
@@ -55,6 +73,19 @@ class EntradaController {
         }
         freio.acertou(login);
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, sessao.abrir(u.getId()).toString()).body(UsuarioDados.de(u));
+    }
+
+    @PostMapping("/cadastro")
+    ResponseEntity<UsuarioDados> cadastrar(@Valid @RequestBody Cadastro dados) {
+        if (usuarios.criadosDesde(relogio.instant().minus(Duration.ofHours(1))) >= CONTAS_POR_HORA) {
+            throw new Problema(HttpStatus.TOO_MANY_REQUESTS, "Muitas contas novas agora. Tente de novo mais tarde ou peça ao admin.");
+        }
+        var u = new Usuario(dados.nome(), dados.login(), senhas.encode(dados.senha()), Perfil.SOLICITANTE);
+        if (usuarios.existsByLogin(u.getLogin())) {
+            throw Problema.conflito("O usuário " + u.getLogin() + " já existe. Escolha outro.");
+        }
+        usuarios.save(u);
+        return ResponseEntity.status(HttpStatus.CREATED).header(HttpHeaders.SET_COOKIE, sessao.abrir(u.getId()).toString()).body(UsuarioDados.de(u));
     }
 
     @PostMapping("/sair")

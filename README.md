@@ -24,7 +24,7 @@ Quando algo quebra em uma sala, alguém avisa por mensagem, outro anota em um pa
 
 | Perfil | O que pode fazer |
 | --- | --- |
-| Solicitante | Abrir chamados, conversar com a TI, confirmar ou reabrir |
+| Solicitante | Criar a própria conta, abrir chamados, conversar com a TI, confirmar ou reabrir |
 | Técnico | Atender a fila, mudar prioridade, fazer a ronda |
 | Admin | Tudo do técnico, mais pessoas, salas e relatórios |
 

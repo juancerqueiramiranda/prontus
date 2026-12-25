@@ -29,6 +29,7 @@ export const fonteApi: Fonte = {
   demonstracao: false,
   eu: () => pedir('/eu').catch((e: { status?: number }) => { if (e.status === 401) return null; throw e; }) as never,
   entrar: async (login, senha) => { await pedir('/eu').catch(() => null); return pedir('/entrar', 'POST', { login, senha }); },
+  cadastrar: async (p) => { await pedir('/eu').catch(() => null); return pedir('/cadastro', 'POST', p); },
   sair: () => pedir('/sair', 'POST'),
   chamados: () => pedir('/chamados'),
   chamado: (id) => pedir(`/chamados/${id}`),

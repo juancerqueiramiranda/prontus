@@ -30,7 +30,7 @@ try {
   await admin.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
 
   await admin.goto(`${SITE}#pessoas`);
-  for (const [nome, login, perfil] of [['Marina Alves', 'marina', 'Solicitante'], ['Rafael Dias', 'rafael', 'Técnico']]) {
+  for (const [nome, login, perfil] of [['Rafael Dias', 'rafael', 'Técnico']]) {
     await admin.getByRole('button', { name: 'Nova pessoa' }).click();
     await admin.getByLabel('Nome completo').fill(nome);
     await admin.getByLabel('Usuário para entrar').fill(login);
@@ -40,7 +40,17 @@ try {
     await admin.getByText(nome, { exact: true }).waitFor();
   }
 
-  const marina = await entrar('marina', 'senha-de-teste');
+  // Marina cria a própria conta, já entra e não enxerga o que é da TI.
+  const marina = await (await navegador.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+  marina.on('pageerror', (e) => erros.push(`marina: ${e.message}`));
+  await marina.goto(SITE);
+  await marina.getByRole('button', { name: 'Criar conta' }).click();
+  await marina.getByLabel('Nome completo').fill('Marina Alves');
+  await marina.getByLabel('Usuário para entrar').fill('marina');
+  await marina.getByLabel(/^Senha/).fill('senha-de-teste');
+  await marina.getByRole('button', { name: 'Criar conta' }).click();
+  await marina.locator('.casa').waitFor();
+  assert.equal(await marina.locator('a[href="#pessoas"]').count(), 0);
   await marina.keyboard.press('n');
   await marina.getByRole('radio', { name: /Sala 7/ }).click();
   await marina.getByRole('radio', { name: 'Projetor' }).click();

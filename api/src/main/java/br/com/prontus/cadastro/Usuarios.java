@@ -1,7 +1,9 @@
 package br.com.prontus.cadastro;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,4 +14,7 @@ public interface Usuarios extends JpaRepository<Usuario, Long> {
     List<Usuario> findAllByOrderByNome();
 
     boolean existsByLogin(String login);
+
+    @Query(value = "select count(*) from usuario where criado_em > :desde", nativeQuery = true)
+    long criadosDesde(Instant desde);
 }

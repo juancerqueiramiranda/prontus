@@ -7,6 +7,8 @@ export interface Fonte {
   demonstracao: boolean;
   eu(): Promise<Usuario | null>;
   entrar(login: string, senha: string): Promise<Usuario>;
+  /** Cria a própria conta, sempre como solicitante, e já entra. */
+  cadastrar(p: Omit<PessoaNova, 'perfil'>): Promise<Usuario>;
   sair(): Promise<void>;
   chamados(): Promise<ChamadoResumo[]>;
   chamado(id: number): Promise<Chamado>;
