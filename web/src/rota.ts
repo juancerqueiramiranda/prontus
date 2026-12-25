@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-// O endereço fica depois do #, assim funciona igual no site, no programa e no QR Code da sala.
-export type Tela = 'fila' | 'salas' | 'ronda' | 'relatorios' | 'pessoas' | 'novo';
+// O endereço fica depois do #, assim funciona igual no site e no programa.
+export type Tela = 'fila' | 'salas' | 'ronda' | 'relatorios' | 'pessoas';
 export interface Rota { tela: Tela; id: number | null }
-const TELAS: Tela[] = ['fila', 'salas', 'ronda', 'relatorios', 'pessoas', 'novo'];
+const TELAS: Tela[] = ['fila', 'salas', 'ronda', 'relatorios', 'pessoas'];
 
 let texto = ''; let rota: Rota = { tela: 'fila', id: null };
 function ler(): Rota {
@@ -16,5 +16,5 @@ function ler(): Rota {
 }
 export const useRota = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, ler);
 export const ir = (tela: Tela, id?: number | null) => { location.hash = `${tela}${id ? `-${id}` : ''}`; };
-// No programa instalado o endereço é interno: o link e o QR Code precisam apontar para o site (VITE_SITE).
+// No programa instalado o endereço é interno: o link copiado precisa apontar para o site (VITE_SITE).
 export const enderecoDe = (tela: Tela, id?: number) => `${import.meta.env.VITE_SITE ?? location.href.split('#')[0]}#${tela}${id ? `-${id}` : ''}`;

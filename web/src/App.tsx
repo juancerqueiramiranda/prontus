@@ -40,8 +40,6 @@ function Casa({ eu }: { eu: Usuario }) {
   const abrir = useCallback((sala?: number) => setNovo({ sala: sala ?? null }), []);
   const permitida = itens.some((i) => i.tela === rota.tela); const tela: Tela = permitida ? rota.tela : 'fila';
 
-  // O QR Code da porta aponta para #novo-<sala>: abre o chamado já com a sala escolhida.
-  useEffect(() => { if (rota.tela === 'novo') { abrir(rota.id ?? undefined); ir('fila'); } }, [rota, abrir]);
   useEffect(() => {
     const ouvir = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setComando(true); } };
     const pedido = () => abrir(); // atalho global do programa instalado
