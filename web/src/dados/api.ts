@@ -45,4 +45,5 @@ export const fonteApi: Fonte = {
   usuarios: () => pedir('/usuarios'),
   criarUsuario: (p) => pedir('/usuarios', 'POST', p),
   mudarUsuario: (id, m) => pedir(`/usuarios/${id}`, 'PATCH', m),
+  redefinirSenha: (id, nova) => pedir(`/usuarios/${id}/senha`, 'PUT', { nova }),
 };

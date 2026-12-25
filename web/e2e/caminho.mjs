@@ -101,6 +101,15 @@ try {
   await celular.reload();
   await celular.getByRole('button', { name: 'Entrar' }).waitFor();
   await entrar('marina', 'outra-senha-de-teste');
+
+  // Marina esquece a senha: o admin dá uma provisória, e ela entra com essa.
+  await admin.reload();
+  await admin.getByRole('button', { name: /senha de Marina Alves/ }).click();
+  await admin.getByRole('menuitem', { name: 'Redefinir senha' }).click();
+  await admin.getByLabel(/^Senha provisória/).fill('provisoria-de-teste');
+  await admin.getByRole('dialog').getByRole('button', { name: 'Redefinir senha' }).click();
+  await admin.getByText('Senha de Marina redefinida.').waitFor();
+  await entrar('marina', 'provisoria-de-teste');
   assert.deepEqual(erros, []);
   console.log('Caminho completo: ok');
 } catch (e) {

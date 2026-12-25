@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,6 +38,11 @@ class UsuarioController {
 
     record Mudanca(Perfil perfil, Boolean ativo) {
     }
+
+    record SenhaProvisoria(@SenhaNova String nova) {
+    }
+
+    private static final Logger LOG = LoggerFactory.getLogger(UsuarioController.class);
 
     private final Usuarios usuarios;
     private final PasswordEncoder senhas;
@@ -74,5 +82,19 @@ class UsuarioController {
             u.mudarAcesso(m.ativo());
         }
         return UsuarioDados.de(u);
+    }
+
+    /** Para quem esqueceu a senha. A sessão aberta da pessoa cai, e ela troca a provisória depois de entrar. */
+    @PutMapping("/{id}/senha")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void redefinirSenha(@PathVariable long id, @Valid @RequestBody SenhaProvisoria dados, @AuthenticationPrincipal Logado quem) {
+        // A própria senha só muda com a atual em mãos: um computador deixado aberto não basta para tomar a conta.
+        if (id == quem.id()) {
+            throw Problema.conflito("Para mudar a sua senha, use Trocar senha no menu da sua conta.");
+        }
+        var u = usuarios.findById(id).orElseThrow(() -> Problema.naoExiste("Essa pessoa não existe."));
+        u.mudarSenha(senhas.encode(dados.nova()));
+        LOG.info("Senha da conta {} redefinida pelo admin {}.", id, quem.id());
     }
 }

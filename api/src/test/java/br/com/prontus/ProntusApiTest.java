@@ -279,6 +279,31 @@ class ProntusApiTest {
     }
 
     @Test
+    @DisplayName("o admin dá uma senha nova para quem esqueceu, e a sessão antiga da pessoa cai")
+    void redefinirSenha() throws Exception {
+        String caminho = "/api/usuarios/" + usuarios.findByLogin("marina").orElseThrow().getId() + "/senha";
+        String nova = "{\"nova\":\"senha-provisoria\"}";
+        pedir(teresa, HttpMethod.PUT, caminho, nova).andExpect(status().isForbidden());
+        pedir(rafael, HttpMethod.PUT, caminho, nova).andExpect(status().isForbidden());
+        pedir(helena, HttpMethod.PUT, caminho, "{\"nova\":\"curta\"}").andExpect(status().isBadRequest());
+        pedir(helena, HttpMethod.PUT, "/api/usuarios/999999/senha", nova).andExpect(status().isNotFound());
+        pedir(marina, HttpMethod.GET, "/api/eu", null).andExpect(status().isOk());
+
+        pedir(helena, HttpMethod.PUT, caminho, nova).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/eu", null).andExpect(status().isUnauthorized());
+        entrar("marina", SENHA).andExpect(status().isUnauthorized());
+        entrar("marina", "senha-provisoria").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("o admin não pula a senha atual na própria conta")
+    void redefinirAPropria() throws Exception {
+        String caminho = "/api/usuarios/" + usuarios.findByLogin("helena").orElseThrow().getId() + "/senha";
+        pedir(helena, HttpMethod.PUT, caminho, "{\"nova\":\"senha-provisoria\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.mensagem").isNotEmpty());
+        entrar("helena", SENHA).andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("sem entrar ninguém troca senha")
     void trocarSenhaSemEntrar() throws Exception {
         mvc.perform(post("/api/eu/senha").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"atual\":\"%s\",\"nova\":\"uma-senha-nova\"}".formatted(SENHA))).andExpect(status().isUnauthorized());

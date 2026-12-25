@@ -3,14 +3,14 @@ import { Switch } from '@base-ui/react/switch';
 import { useState } from 'react';
 import { useEu, useMudar, useUsuarios } from '../consultas';
 import { fonte } from '../dados';
-import { NOME_PERFIL, primeiroNome, type Perfil } from '../dominio';
+import { NOME_PERFIL, primeiroNome, type Perfil, type Usuario } from '../dominio';
 import { Avatar, Botao, Campo, Dica, Janela, avisar } from '../ui/basicos';
 import { Capsulas } from '../ui/Gota';
 import { Icone } from '../ui/Icone';
 
 const PERFIS: Perfil[] = ['SOLICITANTE', 'TECNICO', 'ADMIN'];
 export function Pessoas() {
-  const eu = useEu(); const { data = [] } = useUsuarios(); const [nova, setNova] = useState(false);
+  const eu = useEu(); const { data = [] } = useUsuarios(); const [nova, setNova] = useState(false); const [esqueceu, setEsqueceu] = useState<Usuario | null>(null);
   const mudar = useMudar(({ id, m }: { id: number; nome: string; m: { perfil?: Perfil; ativo?: boolean } }) => fonte.mudarUsuario(id, m), (_r, { nome, m }) => avisar(m.perfil ? `${nome} agora é ${NOME_PERFIL[m.perfil].toLowerCase()}.` : `Acesso de ${nome} ${m.ativo ? 'liberado' : 'bloqueado'}.`));
   return (
     <section className="painel pagina">
@@ -20,17 +20,32 @@ export function Pessoas() {
           <li key={u.id} className={u.ativo ? '' : 'sem-acesso'}>
             <Avatar pessoa={u} t={44} dica={false} /><span className="linha-texto"><strong>{u.nome}{u.id === eu.id && <em>você</em>}</strong><span>{u.login}</span></span>
             <Menu.Root>
-              <Menu.Trigger className="escolher" disabled={u.id === eu.id}>{NOME_PERFIL[u.perfil]}<Icone nome="baixo" t={16} /></Menu.Trigger>
+              <Menu.Trigger className="escolher" disabled={u.id === eu.id} aria-label={`${NOME_PERFIL[u.perfil]}: perfil e senha de ${u.nome}`}>{NOME_PERFIL[u.perfil]}<Icone nome="baixo" t={16} /></Menu.Trigger>
               <Menu.Portal><Menu.Positioner sideOffset={6} align="end" className="menu-lugar"><Menu.Popup className="menu"><Menu.RadioGroup value={u.perfil} onValueChange={(p) => mudar.mutate({ id: u.id, nome: primeiroNome(u.nome), m: { perfil: p as Perfil } })}>
                 {PERFIS.map((p) => <Menu.RadioItem key={p} value={p} closeOnClick className="menu-item">{NOME_PERFIL[p]}<Menu.RadioItemIndicator className="menu-check"><Icone nome="check" t={17} /></Menu.RadioItemIndicator></Menu.RadioItem>)}
-              </Menu.RadioGroup></Menu.Popup></Menu.Positioner></Menu.Portal>
+              </Menu.RadioGroup>{!fonte.demonstracao && <Menu.Item className="menu-item" onClick={() => setEsqueceu(u)}><Icone nome="cadeado" t={19} />Redefinir senha</Menu.Item>}</Menu.Popup></Menu.Positioner></Menu.Portal>
             </Menu.Root>
             <Dica texto={u.ativo ? 'Pode entrar' : 'Sem acesso'}><Switch.Root className="chave" checked={u.ativo} disabled={u.id === eu.id} aria-label={`Acesso de ${u.nome}`} onCheckedChange={(ativo) => mudar.mutate({ id: u.id, nome: primeiroNome(u.nome), m: { ativo } })}><Switch.Thumb className="chave-bola" /></Switch.Root></Dica>
           </li>
         ))}
       </ul>
       {nova && <NovaPessoa aoFechar={() => setNova(false)} />}
+      {esqueceu && <RedefinirSenha pessoa={esqueceu} aoFechar={() => setEsqueceu(null)} />}
     </section>
+  );
+}
+function RedefinirSenha({ pessoa, aoFechar }: { pessoa: Usuario; aoFechar: () => void }) {
+  const [senha, setSenha] = useState(''); const nome = primeiroNome(pessoa.nome);
+  const redefinir = useMudar(() => fonte.redefinirSenha(pessoa.id, senha), () => { avisar(`Senha de ${nome} redefinida.`); aoFechar(); });
+  const curta = senha.length > 0 && senha.length < 8;
+  return (
+    <Janela aberta titulo={`Nova senha para ${nome}`} aoFechar={aoFechar}>
+      <form className="janela-corpo" onSubmit={(e) => { e.preventDefault(); redefinir.mutate(undefined); }}>
+        <p>Passe esta senha para {nome}. Ao entrar, dá para trocar em Sua conta, Trocar senha.</p>
+        <Campo rotulo="Senha provisória (mínimo 8)" type="password" autoFocus autoComplete="new-password" maxLength={72} value={senha} onChange={(e) => setSenha(e.target.value)} erro={curta ? 'curta' : undefined} />
+        <div className="janela-pe"><Botao tipo="suave" onClick={aoFechar}>Voltar</Botao><Botao type="submit" disabled={senha.length < 8 || redefinir.isPending}>Redefinir senha</Botao></div>
+      </form>
+    </Janela>
   );
 }
 function NovaPessoa({ aoFechar }: { aoFechar: () => void }) {

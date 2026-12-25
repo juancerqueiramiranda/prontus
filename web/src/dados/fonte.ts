@@ -25,6 +25,8 @@ export interface Fonte {
   usuarios(): Promise<Usuario[]>;
   criarUsuario(p: PessoaNova): Promise<void>;
   mudarUsuario(id: number, mudanca: { perfil?: Perfil; ativo?: boolean }): Promise<void>;
+  /** O admin dá uma senha provisória para quem esqueceu a sua. */
+  redefinirSenha(id: number, nova: string): Promise<void>;
 }
 
 /** Erro com texto pronto para mostrar na tela. */
