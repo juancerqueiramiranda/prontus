@@ -71,6 +71,7 @@ function Casa({ eu }: { eu: Usuario }) {
         </Gota>
         <div className="lateral-pe">
           <Dica texto="Buscar" tecla="Ctrl K" lado="right" classe="dica-menu"><button type="button" className="lateral-busca" onClick={() => setComando(true)}><Icone nome="buscar" t={20} /><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button></Dica>
+          <hr />
           <Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} />
         </div>
       </aside>
@@ -89,6 +90,7 @@ function Casa({ eu }: { eu: Usuario }) {
           {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={22} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
         </Gota>
         )}
+        <hr />
         <Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} />
       </nav>
 

@@ -19,6 +19,8 @@
   .barra-menu b { position: absolute; top: 4px; left: calc(50% + 7px); min-width: 17px; height: 17px; margin: 0; padding: 0 4px; border-radius: 9px; font-size: 11px; line-height: 17px; }
   .barra-novo { flex: 1; height: 50px; background: var(--menu-botao); color: var(--marca); }
   .barra .conta-nome { display: none; }
+  .barra hr { width: 1px; height: 30px; margin: 0 5px 0 3px; border: 0; background: var(--menu-linha); }
+  .barra-novo + hr { display: none; }
   .barra .conta { border-radius: 50%; }
   .lendo .barra { display: none; }
 
