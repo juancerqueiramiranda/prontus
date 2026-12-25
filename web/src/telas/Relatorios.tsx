@@ -26,12 +26,12 @@ export function Relatorios() {
     <section className="painel pagina">
       <header className="pagina-topo"><div><h1>Relatórios</h1><p>Últimas {SEMANAS} semanas.</p></div></header>
       <div className="numeros">
-        <div className="numero numero-forte"><b>{r.mes}</b><span>chamados em 30 dias</span></div>
+        <div className="numero"><b>{r.mes}</b><span>chamados em 30 dias</span></div>
         <div className="numero"><b>{r.meio === null ? 'Sem dados' : duracao(r.meio)}</b><span>é o tempo em que metade fica pronta</span></div>
-        <div className={`numero${r.parou ? ' numero-ruim' : ''}`}><b>{r.parou}</b><span>deixaram a sala sem uso em 30 dias</span></div>
+        <div className="numero"><b>{r.parou}{r.parou > 0 && <Icone nome="alerta" t={22} />}</b><span>deixaram a sala sem uso em 30 dias</span></div>
       </div>
       <figure className="quadro">
-        <figcaption>Chamados por semana</figcaption>
+        <figcaption>Chamados por semana<span>A última barra é a semana atual.</span></figcaption>
         <div className="colunas">
           {r.semanas.map((s, i) => (
             <Dica key={i} lado="top" texto={`Semana de ${s.rotulo}: ${s.n} ${s.n === 1 ? 'chamado' : 'chamados'}`}>
@@ -46,5 +46,5 @@ export function Relatorios() {
 }
 function Placar({ titulo, itens, icone }: { titulo: string; itens: [string, number][]; icone: (n: string) => NomeIcone }) {
   const topo = itens[0]?.[1] ?? 1;
-  return <figure className="quadro"><figcaption>{titulo}</figcaption><ol className="placar">{itens.map(([nome, n]) => <li key={nome}><Icone nome={icone(nome)} t={20} /><span>{nome}</span><b>{n}</b><i style={{ width: `${(n / topo) * 100}%` }} /></li>)}</ol></figure>;
+  return <figure className="quadro"><figcaption>{titulo}</figcaption><ol className="placar">{itens.map(([nome, n]) => <li key={nome}><Icone nome={icone(nome)} t={20} peso="duo" /><span>{nome}</span><b>{n}</b><i style={{ width: `${(n / topo) * 100}%` }} /></li>)}</ol></figure>;
 }

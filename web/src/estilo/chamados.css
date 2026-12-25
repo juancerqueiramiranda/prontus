@@ -1,0 +1,123 @@
+/* ---------- Lista ---------- */
+.tela-fila { display: grid; grid-template-columns: minmax(330px, 384px) minmax(0, 1fr); gap: 10px; height: 100%; }
+.lista { display: flex; flex-direction: column; overflow: hidden; }
+.lista > .capsulas { margin: 2px 14px 8px; }
+.lista-topo { display: flex; align-items: center; gap: 4px; padding: 20px 14px 14px 22px; }
+.lista-topo > div:first-child { flex: 1; min-width: 0; }
+.lista-topo h1 { font-size: 24px; }
+.lista-topo p { margin-top: 2px; color: var(--suave); font-size: 13.5px; }
+.lista-topo .tem-parada { color: var(--parada-texto); font-weight: 500; }
+.lista-rolagem { flex: 1; display: flex; flex-direction: column; overflow: auto; padding: 0 8px 14px; scrollbar-width: thin; scrollbar-color: var(--borda) transparent; }
+
+.grupo h2 { padding: 14px 14px 6px; color: var(--suave); font: 550 13px/1.3 var(--texto); letter-spacing: 0; }
+.grupo .grupo-URGENTE { color: var(--parada-texto); }
+.linha { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px 9px 10px; border-radius: 14px; transition: background .14s; }
+.linha:hover { background: var(--caixa); }
+.linha:hover .peca:not(.peca-urgente, .peca-pronto), .linha.marcada .peca:not(.peca-urgente, .peca-pronto) { background: var(--painel); }
+.linha.marcada { background: var(--realce); }
+.linha-lado { display: grid; justify-items: end; align-content: space-between; height: 42px; color: var(--suave); font-size: 12.5px; white-space: nowrap; }
+.linha-lado > span { display: flex; align-items: center; gap: 6px; }
+.linha-lado i { color: var(--sit); }
+.linha-lado .sit-ABERTO { color: var(--suave); }
+
+.esqueleto { display: grid; gap: 8px; padding: 8px 6px; }
+.esqueleto i { height: 56px; border-radius: 14px; background: var(--caixa); animation: respirar 1.1s infinite alternate; }
+@keyframes respirar { to { opacity: .45; } }
+
+/* ---------- Chamado ---------- */
+.detalhe { display: flex; flex-direction: column; overflow: hidden; }
+.sem-chamado { display: grid; }
+.detalhe-rolagem { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--borda) transparent; }
+.detalhe-rolagem > :not(.capa), .escrever > * { width: min(100% - 48px, 800px); margin-inline: auto; }
+
+/* O alto do chamado só ganha cor quando ela quer dizer algo: vermelho se a sala parou, verde se está pronto. */
+.capa { padding: 12px max(24px, calc((100% - 800px) / 2)) 18px; border-bottom: 1px solid var(--linha); }
+.capa-urgente { border-color: transparent; background: var(--parada-fundo); }
+.capa-pronto { border-color: transparent; background: var(--pronto-fundo); }
+.capa-fim { background: var(--caixa); }
+.capa:not(.capa-normal) .peca { background: var(--painel); }
+.capa-linha { display: flex; align-items: center; gap: 4px; min-height: 38px; }
+.capa-linha > :last-child { margin-right: -8px; }
+.capa-linha .escolher { margin-right: 4px; }
+.capa-numero { color: var(--suave); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+.folga { flex: 1; }
+.capa .so-icone:hover { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
+.voltar { display: none; }
+.capa-corpo { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 16px; margin-top: 10px; }
+.capa-titulo { flex: 1 1 200px; min-width: 0; }
+.capa h1 { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.08; }
+.capa-titulo p { margin-top: 3px; color: var(--suave); font-size: 15.5px; }
+.capa-urgente :is(.capa-titulo p, .capa-numero) { color: var(--parada-texto); }
+.capa-pronto :is(.capa-titulo p, .capa-numero) { color: var(--pronto-texto); }
+.capa-acoes { display: flex; align-items: center; gap: 6px; }
+.capa-acoes .botao { height: 44px; padding: 0 18px; }
+.capa-acoes .so-icone { width: 44px; height: 44px; }
+
+/* O caminho é uma linha de quatro trechos, e não um grupo de abas: nada aqui é clicável. */
+.caminho { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 20px; }
+.caminho li { position: relative; display: flex; align-items: center; gap: 5px; padding-top: 11px; color: var(--suave); font-size: 13.5px; white-space: nowrap; }
+.caminho li::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 14%, transparent); }
+.caminho .passou::before { background: var(--tinta); }
+.caminho .agora { color: var(--sit-texto); font-weight: 600; }
+.caminho .agora::before { background: var(--sit); }
+
+.confirmar { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--borda); }
+.confirmar > .icone { color: var(--pronto); }
+.confirmar > div { flex: 1; }
+.confirmar strong { font: 650 17.5px/1.25 var(--titulo); }
+.confirmar p { color: var(--suave); font-size: 13.5px; }
+
+.relato { padding-top: 22px; }
+.relato > p { max-width: 64ch; font-size: 17px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.fatos { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; color: var(--suave); font-size: 14px; }
+.fatos > span { display: inline-flex; align-items: center; gap: 7px; }
+.fatos .fato-ruim { color: var(--parada-texto); font-weight: 550; }
+.fotos { display: flex; gap: 8px; margin-top: 16px; }
+.fotos img { display: block; width: 132px; height: 100px; border-radius: var(--r2); object-fit: cover; }
+
+/* ---------- A sala em 90 dias ---------- */
+.linha-sala { margin-top: 24px; padding: 16px 18px 12px; border-radius: 16px; background: var(--caixa); }
+.linha-sala-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--suave); font-size: 13.5px; }
+.linha-sala h2 { color: var(--tinta); font-size: 16px; }
+.repetido { display: inline-flex; align-items: center; gap: 6px; color: var(--espera-texto); font-weight: 600; }
+.repetido .icone { color: var(--espera); }
+.trilho { position: relative; height: 34px; margin: 16px 17px 6px; }
+.trilho::before { content: ""; position: absolute; left: -17px; right: -17px; top: 16px; height: 2px; background: var(--borda); }
+.ponto { position: absolute; top: 0; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: var(--painel); box-shadow: 0 0 0 4px var(--caixa), inset 0 0 0 1px var(--borda); color: var(--suave); transition: transform .18s var(--mola); }
+.ponto:hover { z-index: 2; transform: scale(1.12); }
+.ponto.igual { box-shadow: 0 0 0 4px var(--caixa), inset 0 0 0 2px var(--tinta); color: var(--tinta); }
+.repete .ponto.igual { background: var(--espera-fundo); box-shadow: 0 0 0 4px var(--caixa), inset 0 0 0 2px var(--espera); color: var(--espera-texto); }
+.linha-sala .ponto.este { background: var(--acao); box-shadow: 0 0 0 4px var(--caixa); color: var(--na-acao); }
+.trilho-datas { display: flex; justify-content: space-between; color: var(--suave); font-size: 12.5px; }
+
+/* ---------- Conversa ---------- */
+.conversa { display: grid; gap: 14px; padding: 26px 0 14px; }
+.evento { display: flex; align-items: center; gap: 10px; color: var(--suave); font-size: 13.5px; }
+.evento i { width: 8px; height: 8px; margin: 0 12px; border-radius: 50%; background: var(--barra); }
+.evento [data-para="Em andamento"] { background: var(--fazendo); }
+.evento [data-para="Aguardando"] { background: var(--espera); }
+.evento [data-para="Pronto"] { background: var(--pronto); }
+.evento time { opacity: .85; }
+.fala { display: flex; align-items: flex-end; gap: 10px; max-width: 80%; }
+.fala p { padding: 10px 14px; border-radius: 16px 16px 16px 5px; background: var(--caixa); white-space: pre-line; overflow-wrap: anywhere; }
+.fala small { display: flex; align-items: center; gap: 4px; padding: 4px 4px 0; color: var(--suave); font-size: 12.5px; }
+.fala .avatar { margin-bottom: 23px; }
+.minha { justify-self: end; flex-direction: row-reverse; }
+.minha p { border-radius: 16px 16px 5px 16px; background: var(--acao); color: var(--na-acao); }
+.minha small { justify-content: flex-end; }
+.interna p { background: var(--espera-fundo); color: var(--tinta); }
+.interna small { color: var(--espera-texto); }
+
+.escrever { padding: 10px 0 14px; }
+.rapidas { display: flex; gap: 6px; padding-bottom: 9px; overflow-x: auto; scrollbar-width: none; }
+.rapidas button { flex: none; height: 32px; padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linha); color: var(--suave); font-size: 13.5px; white-space: nowrap; transition: box-shadow .16s, color .16s; }
+.rapidas button:hover { box-shadow: inset 0 0 0 1px var(--borda); color: var(--tinta); }
+.escrever-caixa { display: flex; align-items: flex-end; gap: 6px; padding: 6px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--borda); transition: box-shadow .16s, background .16s; }
+.escrever-caixa:focus-within { box-shadow: inset 0 0 0 2px var(--tinta); }
+.escrever-interno .escrever-caixa { background: var(--espera-fundo); }
+.escrever-interno .escrever-caixa:focus-within { box-shadow: inset 0 0 0 2px var(--espera); }
+.escrever textarea { flex: 1; min-width: 0; min-height: 38px; max-height: 160px; padding: 8px 6px 8px 12px; border: 0; outline: 0; background: none; resize: none; field-sizing: content; font-size: 15.5px; line-height: 22px; }
+.escrever .capsulas { background: color-mix(in srgb, var(--tinta) 7%, transparent); }
+.enviar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--acao); color: var(--na-acao); transition: background .16s, color .16s, transform .18s var(--mola); }
+.enviar:disabled { background: var(--realce); color: var(--suave); }
+.enviar:active:not(:disabled) { transform: scale(.92); }

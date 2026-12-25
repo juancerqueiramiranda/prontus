@@ -4,7 +4,11 @@ import { fonte } from '../dados';
 import { NOME_PERFIL, primeiroNome, type Perfil } from '../dominio';
 import { tocarCampainha } from '../som';
 import { Avatar, avisar, Botao, Campo } from '../ui/basicos';
-import { Campainha } from '../ui/Icone';
+import { Campainha, Icone, Sino, type NomeIcone } from '../ui/Icone';
+
+const CAMINHO: { nome: string; icone: NomeIcone; sit: string }[] = [
+  { nome: 'Aberto', icone: 'aberto', sit: 'sit-ABERTO' }, { nome: 'Em andamento', icone: 'andamento', sit: 'sit-EM_ANDAMENTO' }, { nome: 'Pronto', icone: 'pronto', sit: 'sit-PRONTO' },
+];
 
 const EXEMPLOS: { id: number; nome: string; login: string; perfil: Perfil; faz: string }[] = [
   { id: 1, nome: 'Marina Alves', login: 'marina', perfil: 'SOLICITANTE', faz: 'abre chamados' },
@@ -15,13 +19,17 @@ const EXEMPLOS: { id: number; nome: string; login: string; perfil: Perfil; faz: 
 export function Entrar() {
   const [toque, setToque] = useState(0); const [nova, setNova] = useState(false);
   const entrar = useMudar((d: { login: string; senha: string }) => fonte.entrar(d.login, d.senha));
-  const tocar = () => { tocarCampainha(); setToque(Date.now()); };
+  const tocar = () => { tocarCampainha(0.12); setToque((n) => n + 1); };
   return (
     <main className="entrar">
       <section className="entrar-marca">
-        <p className="marca-nome">prontus</p>
-        <button type="button" className="entrar-sino" onClick={tocar} aria-label="Tocar a campainha"><Campainha key={toque} t={300} tocando={toque > 0} /></button>
-        <h1>Suporte de TI, do chamado à solução.</h1>
+        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
+        <h1>Suporte de TI, <span>do chamado à solução.</span></h1>
+        {/* O sino toca uma vez ao abrir a página, sem som, e o caminho do chamado acende até ficar pronto. */}
+        <div className="balcao" key={toque}>
+          <button type="button" className="entrar-sino" onClick={tocar} aria-label="Tocar a campainha"><Sino tocando /></button>
+          <ol className="balcao-caminho" aria-label="Por onde passa um chamado">{CAMINHO.map((c) => <li key={c.nome} className={c.sit}><Icone nome={c.icone} t={18} />{c.nome}</li>)}</ol>
+        </div>
       </section>
       <section className="entrar-porta">
         <div>
@@ -31,7 +39,7 @@ export function Entrar() {
               <p>Demonstração: escolha quem você quer ser.</p>
               {EXEMPLOS.map((p) => (
                 <button key={p.id} type="button" onClick={() => entrar.mutate({ login: p.login, senha: 'demo' })}>
-                  <Avatar pessoa={p} t={40} dica={false} /><span><strong>{primeiroNome(p.nome)}</strong>{NOME_PERFIL[p.perfil]}, {p.faz}</span>
+                  <Avatar pessoa={p} t={36} dica={false} /><span><strong>{primeiroNome(p.nome)}</strong>{NOME_PERFIL[p.perfil]}, {p.faz}</span>
                 </button>
               ))}
             </div>
@@ -52,7 +60,7 @@ function ComSenha({ entrando, aoEntrar }: { entrando: boolean; aoEntrar: (login:
   const [login, setLogin] = useState(''); const [senha, setSenha] = useState('');
   return (
     <form onSubmit={(e) => { e.preventDefault(); aoEntrar(login, senha); }}>
-      <Campo rotulo="Usuário" icone="pessoas" autoComplete="username" autoCapitalize="none" value={login} onChange={(e) => setLogin(e.target.value)} />
+      <Campo rotulo="Usuário" icone="pessoa" autoComplete="username" autoCapitalize="none" value={login} onChange={(e) => setLogin(e.target.value)} />
       <Campo rotulo="Senha" icone="cadeado" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
       <Botao type="submit" grande disabled={!login || !senha || entrando}>{entrando ? 'Entrando...' : 'Entrar'}</Botao>
     </form>
@@ -66,7 +74,7 @@ function NovaConta() {
   return (
     <form onSubmit={(e) => { e.preventDefault(); criar.mutate(undefined); }}>
       <Campo rotulo="Nome completo" autoFocus autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
-      <Campo rotulo="Usuário para entrar" icone="pessoas" autoComplete="username" autoCapitalize="none" maxLength={60} value={login} onChange={(e) => setLogin(e.target.value)} />
+      <Campo rotulo="Usuário para entrar" icone="pessoa" autoComplete="username" autoCapitalize="none" maxLength={60} value={login} onChange={(e) => setLogin(e.target.value)} />
       <Campo rotulo="Senha (8 caracteres ou mais)" icone="cadeado" type="password" autoComplete="new-password" maxLength={72} value={senha} onChange={(e) => setSenha(e.target.value)} erro={curta ? 'curta' : undefined} />
       <Botao type="submit" grande disabled={!nome.trim() || !login.trim() || senha.length < 8 || criar.isPending}>{criar.isPending ? 'Criando...' : 'Criar conta'}</Botao>
     </form>

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useChamados, useEu } from '../consultas';
-import { NOME_PRIORIDADE, ehDaTI, estaNaFila, haQuanto, ordemDaFila, type ChamadoResumo, type Prioridade } from '../dominio';
+import { NOME_PRIORIDADE, NOME_STATUS, ehDaTI, estaNaFila, haQuanto, ordemDaFila, type ChamadoResumo, type Prioridade } from '../dominio';
 import { ir } from '../rota';
-import { Avatar, Botao, BotaoIcone, Dica, Vazio, useAtalhos } from '../ui/basicos';
+import { Avatar, Botao, BotaoIcone, ICONE_STATUS, Vazio, useAtalhos } from '../ui/basicos';
 import { Capsulas, type Opcao } from '../ui/Gota';
 import { Icone, iconeDaCategoria } from '../ui/Icone';
 import { Detalhe } from './Detalhe';
@@ -46,9 +46,9 @@ export function Fila({ id, aoAbrir, aoBuscar }: { id: number | null; aoAbrir: ()
     <div className={`tela-fila${id ? ' com-chamado' : ''}`}>
       <section className="painel lista" aria-label="Chamados">
         <header className="lista-topo">
-          <div><h1>{ti ? 'Chamados' : 'Meus chamados'}</h1>{ti && <p>{urgentes ? `${urgentes} ${urgentes === 1 ? 'sala parada' : 'salas paradas'} agora` : 'Nenhuma sala parada'}</p>}</div>
-          <BotaoIcone icone="buscar" nome="Buscar" tecla="Ctrl K" onClick={aoBuscar} />
-          <Dica texto="Abrir um chamado" tecla="N"><Botao icone="mais" onClick={aoAbrir}>Novo</Botao></Dica>
+          <div><h1>{ti ? 'Chamados' : 'Meus chamados'}</h1>{ti && <p className={urgentes ? 'tem-parada' : ''}>{urgentes ? `${urgentes} ${urgentes === 1 ? 'sala parada' : 'salas paradas'} agora` : 'Nenhuma sala parada'}</p>}</div>
+          {/* No computador, buscar e abrir ficam no menu lateral. Estes dois só aparecem no celular. */}
+          <div className="so-celular"><BotaoIcone icone="buscar" nome="Buscar" onClick={aoBuscar} />{ti && <Botao icone="mais" onClick={aoAbrir}>Novo</Botao>}</div>
         </header>
         <Capsulas opcoes={opcoes} valor={aba} aoMudar={setAba} nome="Quais chamados mostrar" papel="tablist" className="cheia" />
         <div className="lista-rolagem">
@@ -72,18 +72,15 @@ export function Fila({ id, aoAbrir, aoBuscar }: { id: number | null; aoAbrir: ()
   );
 }
 
-const SITUACAO: Partial<Record<ChamadoResumo['status'], 'andamento' | 'pausa' | 'pronto'>> = { EM_ANDAMENTO: 'andamento', AGUARDANDO: 'pausa', PRONTO: 'pronto' };
-
 function Linha({ c, marcado, ti }: { c: ChamadoResumo; marcado: boolean; ti: boolean }) {
   const tom = c.status === 'PRONTO' ? 'pronto' : c.status === 'ENCERRADO' || c.status === 'CANCELADO' ? 'fim' : c.prioridade === 'URGENTE' ? 'urgente' : 'normal';
-  const sit = SITUACAO[c.status];
   return (
     <li>
       <a href={`#fila-${c.id}`} className={`linha${marcado ? ' marcada' : ''}`} aria-current={marcado || undefined}>
-        <span className={`peca peca-${tom}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={23} />{sit && <i className={`sit sit-${c.status}`}><Icone nome={sit} t={13} /></i>}</span>
+        <span className={`peca peca-${tom}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={22} peso="duo" /></span>
         <span className="linha-texto"><strong>{c.sala.nome}<em>{c.categoria.nome}</em></strong><span>{c.descricao}</span></span>
         <span className="linha-lado"><time dateTime={c.abertoEm}>{haQuanto(c.status === 'ENCERRADO' && c.encerradoEm ? c.encerradoEm : c.abertoEm)}</time>
-          {ti && c.tecnico && <Avatar pessoa={c.tecnico} t={22} dica={false} />}</span>
+          <span>{ti && c.tecnico && <Avatar pessoa={c.tecnico} t={20} dica={false} />}<i className={`sit-${c.status}`} role="img" aria-label={NOME_STATUS[c.status]} title={NOME_STATUS[c.status]}><Icone nome={ICONE_STATUS[c.status]} t={18} /></i></span></span>
       </a>
     </li>
   );

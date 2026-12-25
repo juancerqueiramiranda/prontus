@@ -1,0 +1,59 @@
+.novo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; padding: 2px 24px 16px; overflow: auto; }
+.novo h3 { margin: 18px 0 10px; font-size: 16.5px; }
+.novo section > h3:first-child { margin-top: 6px; }
+.novo .busca-curta { margin-bottom: 8px; }
+.novo [role="radio"] { border-radius: var(--r2); box-shadow: inset 0 0 0 1px var(--linha); transition: background .14s, color .14s, box-shadow .14s, transform .18s var(--mola); }
+.novo [role="radio"]:hover { box-shadow: inset 0 0 0 1px var(--borda); }
+.novo [role="radio"]:active { transform: scale(.97); }
+.novo [role="radio"][aria-checked="true"] { background: var(--acao); box-shadow: none; color: var(--na-acao); }
+.novo .uso-nao[aria-checked="true"] { background: var(--parada); color: #fff; }
+:root[data-tema="escuro"] .novo .uso-nao[aria-checked="true"] { color: #2b0a03; }
+
+.escolhas-sala { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 214px; overflow: auto; }
+.escolhas-sala button { padding: 9px 13px; text-align: left; }
+.escolhas-sala strong { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.escolhas-sala span, .escolhas-uso span { font-size: 12.5px; opacity: .75; }
+.escolhas-peca { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.escolhas-peca button { display: grid; justify-items: center; align-content: center; gap: 7px; height: 82px; padding: 0 4px; font-weight: 500; font-size: 13.5px; }
+.escolhas-uso { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.escolhas-uso button { display: grid; gap: 1px; padding: 14px 15px; text-align: left; }
+.escolhas-uso strong { margin-top: 8px; font: 650 17px/1.15 var(--titulo); }
+.escolhas-uso button:not([aria-checked="true"]) .icone { color: var(--suave); }
+.ja-aberto { display: flex; gap: 9px; margin-top: 10px; padding: 10px 13px; border-radius: var(--r2); background: var(--espera-fundo); color: var(--espera-texto); font-weight: 500; font-size: 13.5px; }
+.ja-aberto .icone { margin-top: 2px; }
+
+.novo-fotos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.novo-fotos > span { position: relative; }
+.novo-fotos img { display: block; width: 74px; height: 58px; border-radius: 10px; object-fit: cover; }
+.novo-fotos .so-icone { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%; background: var(--aviso); color: var(--na-aviso); }
+.novo-fotos .so-icone .icone { width: 13px; height: 13px; }
+.novo-pe { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px 16px 24px; border-top: 1px solid var(--linha); color: var(--suave); font-weight: 500; }
+.novo-pe .botao { min-width: 186px; }
+.novo-pe .chamando { background: var(--acao); color: var(--na-acao); }
+
+/* ---------- Chamado aberto: o sino toca e a comanda sai ---------- */
+.aberto { display: grid; justify-items: center; padding: 60px 24px 24px; background: var(--fundo); }
+.aberto-sino { position: relative; z-index: 1; width: 236px; border-radius: 24px; }
+.aberto-sino .sino { width: 100%; height: auto; }
+.comanda-saida { width: 236px; margin-top: -18px; padding: 0 14px 22px; overflow: hidden; }
+.comanda {
+  padding: 36px 16px 26px;
+  background: #fff;
+  color: #1a1b1f;
+  text-align: center;
+  /* A borda picotada, como a de um papel arrancado da máquina. */
+  mask: conic-gradient(from -45deg at 50% calc(100% - 1px), #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 12px 100% repeat-x;
+  animation: imprimir .78s .42s cubic-bezier(.2, .7, .2, 1) both;
+}
+.comanda h2 { font-size: 26px; font-weight: 700; }
+.comanda p { margin-top: 3px; color: #5c5f69; }
+.comanda span { display: block; margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cdd0d7; font-weight: 550; font-size: 13.5px; }
+.comanda .comanda-parada { color: #a32a14; }
+.aberto-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 12px; }
+.aberto-pe .botao-suave { background: var(--painel); }
+@keyframes imprimir {
+  0% { transform: translateY(-100%); }
+  34% { transform: translateY(-62%); }
+  46% { transform: translateY(-60%); }
+  100% { transform: none; }
+}

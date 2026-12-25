@@ -1,0 +1,62 @@
+.abrindo { display: grid; place-content: center; justify-items: center; gap: 16px; height: 100%; color: var(--suave); }
+
+.casa { display: grid; grid-template-columns: 212px minmax(0, 1fr); height: 100dvh; padding: 10px 10px 10px 0; }
+.palco { min-width: 0; min-height: 0; animation: chegar .24s ease-out; }
+@keyframes chegar { from { opacity: 0; } }
+.painel { min-width: 0; min-height: 0; border-radius: var(--r3); background: var(--painel); box-shadow: var(--sombra); }
+
+/* ---------- Marca ---------- */
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca-selo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--marca); color: #fff; }
+.marca-nome { font: 700 23px/1 var(--titulo); letter-spacing: -.02em; }
+
+/* ---------- Menu lateral ---------- */
+.lateral { display: flex; flex-direction: column; padding: 10px 12px 2px; }
+.lateral-novo, .lateral-busca, .lateral-menu a { display: flex; align-items: center; gap: 11px; width: 100%; height: 42px; padding: 0 12px; border-radius: var(--r2); font-weight: 550; font-size: 14.5px; text-align: left; white-space: nowrap; }
+.lateral-novo { height: 46px; margin-top: 22px; background: var(--acao); color: var(--na-acao); font-weight: 600; transition: background .16s; }
+.lateral-novo:hover { background: var(--acao-passa); }
+.lateral kbd { margin-left: auto; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; opacity: .8; }
+
+.lateral-menu { gap: 2px; margin-top: 16px; }
+.lateral-menu > .gota-corpo { border-radius: var(--r2); background: var(--painel); box-shadow: var(--sombra); }
+.lateral-menu a { color: var(--suave); transition: color .2s; }
+.lateral-menu a:hover, .lateral-menu a[aria-current] { color: var(--tinta); }
+.lateral-menu b, .barra-menu b {
+  min-width: 21px;
+  height: 21px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--parada);
+  color: #fff;
+  font: 650 12.5px/21px var(--texto);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+:root[data-tema="escuro"] :is(.lateral-menu, .barra-menu) b { color: #2b0a03; }
+
+.lateral-pe { display: grid; gap: 6px; margin-top: auto; }
+.lateral-busca { color: var(--suave); transition: background .16s, color .16s; }
+.lateral-busca:hover, .lateral .conta:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); color: var(--tinta); }
+.conta { display: flex; align-items: center; gap: 10px; border-radius: var(--r2); text-align: left; transition: background .16s; }
+.lateral .conta { width: 100%; padding: 8px; }
+.conta-nome { min-width: 0; font-size: 13px; line-height: 1.35; color: var(--suave); }
+.conta-nome strong { display: block; overflow: hidden; color: var(--tinta); font-weight: 600; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Com o nome do lado do ícone, a dica do menu só repetiria o que já está escrito. */
+.dica-menu { display: none; }
+.barra { display: none; }
+
+@media (min-width: 861px) and (max-width: 1220px) {
+  .casa { grid-template-columns: 68px minmax(0, 1fr); }
+  .dica-menu { display: block; }
+  .lateral { align-items: center; padding-inline: 10px; }
+  /* Na faixa estreita o próprio botão de abrir chamado já é a campainha da marca. */
+  .lateral .marca, .lateral kbd, .lateral .conta-nome { display: none; }
+  .lateral-novo { margin-top: 0; }
+  .lateral :is(.lateral-novo, .lateral-busca, .lateral-menu a) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lateral :is(.lateral-novo, .lateral-busca, .lateral-menu a) { justify-content: center; width: 46px; height: 46px; padding: 0; }
+  .lateral .conta { width: auto; padding: 5px; border-radius: 50%; }
+  .lateral-pe { justify-items: center; }
+  .lateral-menu b { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; border-radius: 9px; box-shadow: 0 0 0 2px var(--fundo); font-size: 11px; line-height: 18px; }
+}

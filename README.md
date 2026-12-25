@@ -98,6 +98,8 @@ desktop/   programa para Windows
 marca/     logo
 ```
 
+Os ícones são do [Phosphor](https://phosphoricons.com), de licença MIT. A campainha é desenho do projeto.
+
 ## Autor
 
 Desenvolvido por [Juan Pablo Cerqueira Miranda](https://www.linkedin.com/in/juan-pablo-cerqueira-miranda-4a49592b6).

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useChamados, useEu, useMudar, useSalas } from '../consultas';
 import { fonte } from '../dados';
 import { estaNaFila, haQuanto, semAcento, type ChamadoResumo, type Sala } from '../dominio';
-import { Botao, BotaoIcone, Campo, Dica, Janela, Vazio, avisar } from '../ui/basicos';
+import { Botao, BotaoCampainha, Campo, Dica, Janela, Vazio, avisar } from '../ui/basicos';
 import { Icone, iconeDaCategoria } from '../ui/Icone';
 
 export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
@@ -29,12 +29,14 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
           const abertos = abertosDe.get(s.id) ?? []; const parada = parou(s);
           return (
             <li key={s.id} className={`sala${parada ? ' sala-parada' : abertos.length ? ' sala-aviso' : ''}`}>
-              <div className="sala-porta"><Icone nome="porta" t={108} /></div>
-              <div className="sala-texto"><h2>{s.nome}</h2><p>{s.local}</p></div>
-              <div className="sala-chamados">
-                {abertos.length ? abertos.map((c) => <Dica key={c.id} texto={`${c.categoria.nome}, há ${haQuanto(c.abertoEm)}`}><a href={`#fila-${c.id}`} aria-label={`Chamado ${c.id}, ${c.categoria.nome}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={20} /></a></Dica>) : <span><Icone nome="pronto" t={18} />Tudo certo</span>}
+              <div className="sala-topo">
+                <div><h2>{s.nome}</h2><p>{s.local}</p></div>
+                <Dica texto="Abrir chamado aqui"><BotaoCampainha className="so-icone" aria-label="Abrir chamado aqui" onClick={() => aoAbrir(s.id)} /></Dica>
               </div>
-              <div className="sala-acoes"><BotaoIcone icone="campainha" nome="Abrir chamado aqui" onClick={() => aoAbrir(s.id)} /></div>
+              <div className="sala-chamados">
+                {abertos.map((c) => <a key={c.id} href={`#fila-${c.id}`} aria-label={`Chamado ${c.id}, ${c.categoria.nome}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={20} peso="duo" /><span>{c.categoria.nome}</span><time dateTime={c.abertoEm}>{haQuanto(c.abertoEm)}</time></a>)}
+              </div>
+              <p className="sala-estado">{parada ? <><Icone nome="alerta" t={16} />Sala parada</> : abertos.length ? <><Icone nome="porta" t={16} />Dá para usar</> : <><Icone nome="pronto" t={16} />Tudo certo</>}</p>
             </li>
           );
         })}

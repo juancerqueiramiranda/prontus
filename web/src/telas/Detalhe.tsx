@@ -3,17 +3,17 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useChamado, useEu, useMudar } from '../consultas';
 import { fonte } from '../dados';
 import {
-  LIMITE_REPETIDO, NOME_PRIORIDADE, acoesPossiveis, dataHora, ehDaTI, haQuanto, primeiroNome, repeticoes,
+  LIMITE_REPETIDO, NOME_PRIORIDADE, NOME_STATUS, acoesPossiveis, dataHora, ehDaTI, haQuanto, primeiroNome, repeticoes,
   type Acao, type Chamado, type Comentario, type Evento, type Prioridade, type Status,
 } from '../dominio';
 import { enderecoDe, ir } from '../rota';
 import { tocarCampainha } from '../som';
-import { Avatar, Botao, BotaoIcone, Dica, Janela, Selo, Vazio, avisar, useAtalhos } from '../ui/basicos';
-import { Capsulas, Gota } from '../ui/Gota';
+import { Avatar, Botao, BotaoIcone, Dica, ICONE_STATUS, Janela, Vazio, avisar, useAtalhos } from '../ui/basicos';
+import { Capsulas } from '../ui/Gota';
 import { Icone, iconeDaCategoria, type NomeIcone } from '../ui/Icone';
 
 const BOTAO: Record<Acao, { nome: string; icone: NomeIcone; feito: string }> = {
-  ASSUMIR: { nome: 'Assumir', icone: 'check', feito: 'O chamado é seu.' },
+  ASSUMIR: { nome: 'Assumir', icone: 'andamento', feito: 'O chamado é seu.' },
   CONCLUIR: { nome: 'Marcar como pronto', icone: 'pronto', feito: 'Pronto! Quem pediu vai confirmar.' },
   AGUARDAR: { nome: 'Deixar aguardando', icone: 'pausa', feito: 'Chamado em espera.' },
   RETOMAR: { nome: 'Retomar', icone: 'andamento', feito: 'De volta ao trabalho.' },
@@ -53,32 +53,32 @@ export function Detalhe({ id }: { id: number }) {
     <section className="painel detalhe" aria-label={`Chamado ${id}`}>
       <div className="detalhe-rolagem">
         <header className={`capa capa-${tom}`}>
-          <Icone nome={iconeDaCategoria(c.categoria.nome)} t={230} className="capa-desenho" />
           <div className="capa-linha">
             <BotaoIcone icone="voltar" nome="Voltar" className="voltar" onClick={() => ir('fila')} />
-            <span className="capa-numero">{c.id}</span><Selo status={c.status} /><span className="folga" />
+            <span className="capa-numero">Chamado {c.id}</span><span className="folga" />
             {ti && conversaAberta && c.status !== 'PRONTO' && <MenuPrioridade atual={c.prioridade} aoMudar={(p) => priorizar.mutate(p)} />}
             <BotaoIcone icone="link" nome="Copiar link" onClick={copiar} />
             {acoes.includes('CANCELAR') && <BotaoIcone icone="x" nome="Cancelar chamado" onClick={() => fazer('CANCELAR')} />}
           </div>
-          <div className="capa-corpo"><div><h1>{c.sala.nome}</h1>
-          <p>{c.categoria.nome}{c.sala.local && `, ${c.sala.local}`}</p></div>
-          {ti && principal && (
-            <div className="capa-acoes">
-              <Dica texto={BOTAO[principal].nome} tecla={principal === 'ASSUMIR' ? 'A' : 'P'}><Botao icone={BOTAO[principal].icone} tipo="leve" grande disabled={agir.isPending} onClick={() => fazer(principal)}>{BOTAO[principal].nome}</Botao></Dica>
-              {acoes.includes('AGUARDAR') && <BotaoIcone icone="pausa" nome="Deixar aguardando" tecla="E" onClick={() => fazer('AGUARDAR')} />}
-              {acoes.includes('RETOMAR') && <BotaoIcone icone="andamento" nome="Retomar" onClick={() => fazer('RETOMAR')} />}
-            </div>
-          )}</div>
+          <div className="capa-corpo">
+            <span className={`peca peca-${tom} peca-grande`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={32} peso="duo" /></span>
+            <div className="capa-titulo"><h1>{c.sala.nome}</h1><p>{c.categoria.nome}{c.sala.local && `, ${c.sala.local}`}</p></div>
+            {ti && principal && (
+              <div className="capa-acoes">
+                {acoes.includes('AGUARDAR') && <BotaoIcone icone="pausa" nome="Deixar aguardando" tecla="E" onClick={() => fazer('AGUARDAR')} />}
+                {acoes.includes('RETOMAR') && <BotaoIcone icone="andamento" nome="Retomar" onClick={() => fazer('RETOMAR')} />}
+                <Dica texto={BOTAO[principal].nome} tecla={principal === 'ASSUMIR' ? 'A' : 'P'}><Botao icone={BOTAO[principal].icone} tipo={principal === 'CONCLUIR' ? 'pronto' : 'cheio'} disabled={agir.isPending} onClick={() => fazer(principal)}>{BOTAO[principal].nome}</Botao></Dica>
+              </div>
+            )}
+          </div>
+          <Caminho status={c.status} />
         </header>
-
-        <Caminho status={c.status} />
 
         {acoes.includes('CONFIRMAR') && (
           <div className="confirmar">
-            <Icone nome="pronto" t={34} /><div><strong>{c.solicitante.id === eu.id ? 'Ficou resolvido?' : `${primeiroNome(c.solicitante.nome)} ainda não confirmou`}</strong><p>Sem resposta em 5 dias úteis, o chamado fecha sozinho.</p></div>
-            <Botao icone="check" onClick={() => fazer('CONFIRMAR')} disabled={agir.isPending}>{c.solicitante.id === eu.id ? 'Sim, ficou bom' : 'Encerrar'}</Botao>
+            <Icone nome="pronto" t={30} /><div><strong>{c.solicitante.id === eu.id ? 'Ficou resolvido?' : `${primeiroNome(c.solicitante.nome)} ainda não confirmou`}</strong><p>Sem resposta em 5 dias úteis, o chamado fecha sozinho.</p></div>
             <Botao tipo="suave" onClick={() => fazer('REABRIR')}>{c.solicitante.id === eu.id ? 'Ainda não' : 'Reabrir'}</Botao>
+            <Botao icone="check" tipo="pronto" onClick={() => fazer('CONFIRMAR')} disabled={agir.isPending}>{c.solicitante.id === eu.id ? 'Sim, ficou bom' : 'Encerrar'}</Botao>
           </div>
         )}
 
@@ -105,11 +105,11 @@ export function Detalhe({ id }: { id: number }) {
 function MenuPrioridade({ atual, aoMudar }: { atual: Prioridade; aoMudar: (p: Prioridade) => void }) {
   return (
     <Menu.Root>
-      <Dica texto={`Prioridade ${NOME_PRIORIDADE[atual].toLowerCase()}`}><Menu.Trigger className="so-icone" aria-label="Mudar prioridade"><Icone nome="bandeira" /></Menu.Trigger></Dica>
+      <Dica texto="Mudar prioridade"><Menu.Trigger className="escolher" aria-label={`Mudar prioridade, agora ${NOME_PRIORIDADE[atual].toLowerCase()}`}><Icone nome="bandeira" t={16} peso="cheio" className={`cor-${atual}`} />{NOME_PRIORIDADE[atual]}<Icone nome="baixo" t={13} /></Menu.Trigger></Dica>
       <Menu.Portal><Menu.Positioner sideOffset={8} align="end" className="menu-lugar"><Menu.Popup className="menu">
         <Menu.RadioGroup value={atual} onValueChange={(v) => aoMudar(v as Prioridade)}>
           {(['URGENTE', 'NORMAL', 'BAIXA'] as const).map((p) => (
-            <Menu.RadioItem key={p} value={p} closeOnClick className="menu-item"><Icone nome="bandeira" t={18} className={`cor-${p}`} />{NOME_PRIORIDADE[p]}<Menu.RadioItemIndicator className="menu-check"><Icone nome="check" t={17} /></Menu.RadioItemIndicator></Menu.RadioItem>
+            <Menu.RadioItem key={p} value={p} closeOnClick className="menu-item"><Icone nome="bandeira" t={18} peso="cheio" className={`cor-${p}`} />{NOME_PRIORIDADE[p]}<Menu.RadioItemIndicator className="menu-check"><Icone nome="check" t={17} /></Menu.RadioItemIndicator></Menu.RadioItem>
           ))}
         </Menu.RadioGroup>
       </Menu.Popup></Menu.Positioner></Menu.Portal>
@@ -124,13 +124,13 @@ const ETAPAS: { chave: string; nome: string; status: Status[] }[] = [
 function Caminho({ status }: { status: Status }) {
   const agora = ETAPAS.findIndex((e) => e.status.includes(status));
   return (
-    <Gota ativo={ETAPAS[agora]!.chave} className={`caminho caminho-${status}`} role="list" aria-label="Caminho do chamado">
+    <ol className="caminho" aria-label="Caminho do chamado">
       {ETAPAS.map((e, i) => (
-        <span key={e.chave} role="listitem" data-gota={e.chave} className={i < agora ? 'passou' : i === agora ? 'agora' : ''} aria-current={i === agora ? 'step' : undefined}>
-          {i < agora && <Icone nome="check" t={15} />}{i === agora && status === 'AGUARDANDO' ? 'Aguardando' : i === agora && status === 'CANCELADO' ? 'Cancelado' : e.nome}
-        </span>
+        <li key={e.chave} className={i < agora ? 'passou' : i === agora ? `agora sit-${status}` : ''} aria-current={i === agora ? 'step' : undefined}>
+          {i === agora ? <Icone nome={ICONE_STATUS[status]} t={16} /> : i < agora && <Icone nome="check" t={14} />}{i === agora ? NOME_STATUS[status] : e.nome}
+        </li>
       ))}
-    </Gota>
+    </ol>
   );
 }
 
@@ -144,7 +144,7 @@ function LinhaDaSala({ c }: { c: Chamado }) {
   const lugar = pontos.map((v) => Math.max(0, 1 - dias(v.abertoEm) / 90) * 100);
   for (let i = lugar.length - 2; i >= 0; i -= 1) lugar[i] = Math.max(0, Math.min(lugar[i]!, lugar[i + 1]! - 5.5));
   return (
-    <div className="linha-sala">
+    <div className={`linha-sala${n >= LIMITE_REPETIDO ? ' repete' : ''}`}>
       <div className="linha-sala-topo">
         <h2>Esta sala em 90 dias</h2>
         {n >= LIMITE_REPETIDO ? <span className="repetido"><Icone nome="alerta" t={16} />{n}º chamado de {c.categoria.nome.toLowerCase()}</span>
@@ -174,7 +174,7 @@ function Conversa({ c, euId }: { c: Chamado; euId: number }) {
   return (
     <ol className="conversa" aria-label="Conversa e histórico">
       {itens.map((it) => (it.tipo === 'evento' ? (
-        <li key={`e${it.evento.id}`} className="evento"><i /><span>{frase(it.evento)}</span><time dateTime={it.em}>{dataHora(it.em)}</time></li>
+        <li key={`e${it.evento.id}`} className="evento"><i data-para={it.evento.campo === 'status' ? it.evento.para : undefined} /><span>{frase(it.evento)}</span><time dateTime={it.em}>{dataHora(it.em)}</time></li>
       ) : (
         <li key={`c${it.fala.id}`} className={`fala${it.fala.autor.id === euId ? ' minha' : ''}${it.fala.interno ? ' interna' : ''}`}>
           <Avatar pessoa={it.fala.autor} t={32} />

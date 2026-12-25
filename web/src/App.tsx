@@ -16,7 +16,7 @@ import { Ronda } from './telas/Ronda';
 import { Salas } from './telas/Salas';
 import { TrocarSenha } from './telas/TrocarSenha';
 import { useTema, type Tema } from './tema';
-import { Avatar, Botao, BotaoIcone, Dica, Janela, Recados, useAtalhos } from './ui/basicos';
+import { Avatar, Botao, BotaoCampainha, Dica, Janela, Recados, useAtalhos } from './ui/basicos';
 import { Capsulas, Gota } from './ui/Gota';
 import { Campainha, Icone, type NomeIcone } from './ui/Icone';
 
@@ -59,16 +59,20 @@ function Casa({ eu }: { eu: Usuario }) {
 
   return (
     <div className={`casa${tela === 'fila' && rota.id ? ' lendo' : ''}`}>
-      <aside className="trilha">
-        <Dica texto="Abrir um chamado" tecla="N" lado="right"><button type="button" className="trilha-sino" aria-label="Abrir um chamado" onClick={() => abrir()}><Campainha t={34} /></button></Dica>
-        <Gota ativo={tela} eixo="y" className="trilha-menu" role="navigation" aria-label="Menu">
+      <aside className="lateral">
+        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
+        <Dica texto="Abrir chamado" tecla="N" lado="right" classe="dica-menu"><BotaoCampainha className="lateral-novo" onClick={() => abrir()}><span>Abrir chamado</span><kbd aria-hidden="true">N</kbd></BotaoCampainha></Dica>
+        <Gota ativo={tela} eixo="y" className="lateral-menu" role="navigation" aria-label="Menu">
           {itens.map((i, n) => (
-            <Dica key={i.tela} texto={i.nome} tecla={String(n + 1)} lado="right">
-              <a href={`#${i.tela}`} data-gota={i.tela} aria-label={i.nome} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={24} />{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
+            <Dica key={i.tela} texto={i.nome} tecla={String(n + 1)} lado="right" classe="dica-menu">
+              <a href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={21} /><span>{i.nome}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>
             </Dica>
           ))}
         </Gota>
-        <div className="trilha-pe"><BotaoIcone icone="buscar" nome="Buscar" tecla="Ctrl K" lado="right" onClick={() => setComando(true)} /><Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} /></div>
+        <div className="lateral-pe">
+          <Dica texto="Buscar" tecla="Ctrl K" lado="right" classe="dica-menu"><button type="button" className="lateral-busca" onClick={() => setComando(true)}><Icone nome="buscar" t={20} /><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button></Dica>
+          <Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} />
+        </div>
       </aside>
 
       <main className="palco" key={tela}>
@@ -80,9 +84,9 @@ function Casa({ eu }: { eu: Usuario }) {
       </main>
 
       <nav className="barra" aria-label="Menu">
-        {itens.length === 1 ? <Botao grande icone="campainha" className="barra-novo" onClick={() => abrir()}>Abrir chamado</Botao> : (
+        {itens.length === 1 ? <BotaoCampainha className="botao botao-cheio botao-grande barra-novo" onClick={() => abrir()}>Abrir chamado</BotaoCampainha> : (
         <Gota ativo={tela} className="barra-menu">
-          {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={23} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
+          {itens.map((i) => <a key={i.tela} href={`#${i.tela}`} data-gota={i.tela} aria-current={i.tela === tela ? 'page' : undefined}><Icone nome={i.icone} t={22} /><span>{i.curto}</span>{i.tela === 'fila' && espera > 0 && <b>{espera}</b>}</a>)}
         </Gota>
         )}
         <Conta eu={eu} aoSair={sair} aoAtalhos={() => setAtalhos(true)} />
@@ -100,7 +104,7 @@ function Conta({ eu, aoSair, aoAtalhos }: { eu: Usuario; aoSair: () => void; aoA
   return (
     <>
     <Menu.Root>
-      <Dica texto="Sua conta" lado="right"><Menu.Trigger className="conta" aria-label="Sua conta"><Avatar pessoa={eu} t={42} dica={false} /></Menu.Trigger></Dica>
+      <Dica texto="Sua conta" lado="right" classe="dica-menu"><Menu.Trigger className="conta" aria-label="Sua conta"><Avatar pessoa={eu} t={36} dica={false} /><span className="conta-nome"><strong>{eu.nome}</strong><span>{NOME_PERFIL[eu.perfil]}</span></span></Menu.Trigger></Dica>
       <Menu.Portal><Menu.Positioner sideOffset={12} side="top" align="start" className="menu-lugar"><Menu.Popup className="menu menu-conta">
         <div className="menu-quem"><strong>{eu.nome}</strong><span>{NOME_PERFIL[eu.perfil]}</span></div>
         <div className="menu-tema"><Capsulas<Tema> nome="Aparência" valor={tema} aoMudar={setTema} opcoes={[{ valor: 'auto', rotulo: 'Auto', icone: 'aparelho' }, { valor: 'claro', rotulo: 'Claro', icone: 'sol' }, { valor: 'escuro', rotulo: 'Escuro', icone: 'lua' }]} className="cheia" /></div>
