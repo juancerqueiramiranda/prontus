@@ -1,5 +1,6 @@
 package br.com.prontus.seguranca;
 
+import br.com.prontus.cadastro.Usuario;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,9 +20,12 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Optional;
 
 /** Cria e lê o cookie de quem entrou. O JavaScript da página não enxerga esse cookie. */
@@ -30,6 +34,15 @@ class Sessao {
 
     static final String COOKIE = "prontus";
     private static final Duration VALIDADE = Duration.ofHours(12);
+    private static final String MARCA = "marca";
+
+    /** O que veio no cookie. A marca muda junto com a senha, então trocar a senha derruba as sessões antigas. */
+    record Lida(long usuarioId, String marca) {
+
+        boolean valePara(Usuario u) {
+            return marcaDe(u).equals(marca);
+        }
+    }
 
     private final JwtEncoder assinar;
     private final JwtDecoder conferir;
@@ -59,9 +72,9 @@ class Sessao {
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
 
-    ResponseCookie abrir(long usuarioId) {
+    ResponseCookie abrir(Usuario u) {
         var agora = relogio.instant();
-        var dados = JwtClaimsSet.builder().subject(Long.toString(usuarioId)).issuedAt(agora).expiresAt(agora.plus(VALIDADE)).build();
+        var dados = JwtClaimsSet.builder().subject(Long.toString(u.getId())).claim(MARCA, marcaDe(u)).issuedAt(agora).expiresAt(agora.plus(VALIDADE)).build();
         var token = assinar.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), dados)).getTokenValue();
         return cookie(token, VALIDADE);
     }
@@ -74,7 +87,7 @@ class Sessao {
         return ResponseCookie.from(COOKIE, valor).httpOnly(true).secure(seguro).sameSite("Strict").path("/api").maxAge(duracao).build();
     }
 
-    Optional<Long> ler(HttpServletRequest pedido) {
+    Optional<Lida> ler(HttpServletRequest pedido) {
         Cookie[] cookies = pedido.getCookies();
         if (cookies == null) {
             return Optional.empty();
@@ -82,12 +95,23 @@ class Sessao {
         for (Cookie c : cookies) {
             if (COOKIE.equals(c.getName()) && !c.getValue().isEmpty()) {
                 try {
-                    return Optional.of(Long.valueOf(conferir.decode(c.getValue()).getSubject()));
+                    var dados = conferir.decode(c.getValue());
+                    return Optional.of(new Lida(Long.parseLong(dados.getSubject()), dados.getClaimAsString(MARCA)));
                 } catch (JwtException | NumberFormatException e) {
                     return Optional.empty();
                 }
             }
         }
         return Optional.empty();
+    }
+
+    /** Um pedaço do resumo da senha guardada. Não serve para descobrir a senha nem o que está no banco. */
+    private static String marcaDe(Usuario u) {
+        try {
+            byte[] resumo = MessageDigest.getInstance("SHA-256").digest(u.getSenhaHash().getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(resumo).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

@@ -54,6 +54,10 @@ public class Usuario {
         return ativo;
     }
 
+    public void mudarSenha(String hash) {
+        this.senhaHash = hash;
+    }
+
     void mudarPerfil(Perfil novo) {
         this.perfil = novo;
     }

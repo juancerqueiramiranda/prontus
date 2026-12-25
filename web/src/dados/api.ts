@@ -31,6 +31,7 @@ export const fonteApi: Fonte = {
   entrar: async (login, senha) => { await pedir('/eu').catch(() => null); return pedir('/entrar', 'POST', { login, senha }); },
   cadastrar: async (p) => { await pedir('/eu').catch(() => null); return pedir('/cadastro', 'POST', p); },
   sair: () => pedir('/sair', 'POST'),
+  trocarSenha: (atual, nova) => pedir('/eu/senha', 'POST', { atual, nova }),
   chamados: () => pedir('/chamados'),
   chamado: (id) => pedir(`/chamados/${id}`),
   abrir: ({ fotos: _fotos, ...novo }) => pedir('/chamados', 'POST', novo),

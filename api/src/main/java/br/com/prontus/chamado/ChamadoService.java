@@ -22,6 +22,10 @@ class ChamadoService {
     private static final Duration LISTA = Duration.ofDays(180);
     private static final Duration HISTORICO_DA_SALA = Duration.ofDays(90);
 
+    /** O cadastro é aberto a qualquer um: estes tetos impedem que uma conta encha a fila ou o banco. A TI não tem teto. */
+    static final int CHAMADOS_POR_HORA = 10;
+    static final int MENSAGENS_POR_HORA = 60;
+
     private final Chamados chamados;
     private final Comentarios comentarios;
     private final Eventos eventos;
@@ -58,6 +62,9 @@ class ChamadoService {
     }
 
     Dados.Resumo abrir(long salaId, long categoriaId, String descricao, boolean salaUtilizavel, Logado quem) {
+        if (!quem.daTI() && chamados.abertosPor(quem.id(), umaHoraAtras()) >= CHAMADOS_POR_HORA) {
+            throw new Problema(HttpStatus.TOO_MANY_REQUESTS, "Você abriu muitos chamados agora. Espere um pouco ou fale com a TI.");
+        }
         var sala = salas.findById(salaId).filter(s -> s.isAtiva()).orElseThrow(() -> Problema.naoExiste("Essa sala não existe."));
         var categoria = categorias.findById(categoriaId).filter(k -> k.isAtiva()).orElseThrow(() -> Problema.naoExiste("Esse tipo de problema não existe."));
         var autor = pessoa(quem);
@@ -99,6 +106,9 @@ class ChamadoService {
         if (c.getStatus().fim()) {
             throw Problema.conflito("Este chamado já terminou. Se o problema voltou, abra um novo.");
         }
+        if (!quem.daTI() && comentarios.escritosPor(quem.id(), umaHoraAtras()) >= MENSAGENS_POR_HORA) {
+            throw new Problema(HttpStatus.TOO_MANY_REQUESTS, "Foram muitas mensagens agora. Espere um pouco e tente de novo.");
+        }
         comentarios.save(new Comentario(c, pessoa(quem), texto, interno && quem.daTI(), relogio.instant()));
     }
 
@@ -107,6 +117,10 @@ class ChamadoService {
         return chamados.completo(id)
                 .filter(c -> quem.daTI() || c.getSolicitante().getId() == quem.id())
                 .orElseThrow(() -> Problema.naoExiste("Este chamado não existe ou não é seu."));
+    }
+
+    private Instant umaHoraAtras() {
+        return relogio.instant().minus(Duration.ofHours(1));
     }
 
     private Usuario pessoa(Logado quem) {

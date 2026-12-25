@@ -14,6 +14,7 @@ import { Pessoas } from './telas/Pessoas';
 import { Relatorios } from './telas/Relatorios';
 import { Ronda } from './telas/Ronda';
 import { Salas } from './telas/Salas';
+import { TrocarSenha } from './telas/TrocarSenha';
 import { useTema, type Tema } from './tema';
 import { Avatar, Botao, BotaoIcone, Dica, Janela, Recados, useAtalhos } from './ui/basicos';
 import { Capsulas, Gota } from './ui/Gota';
@@ -95,8 +96,9 @@ function Casa({ eu }: { eu: Usuario }) {
 }
 
 function Conta({ eu, aoSair, aoAtalhos }: { eu: Usuario; aoSair: () => void; aoAtalhos: () => void }) {
-  const [tema, setTema] = useTema(); const [som, setSom] = useState(somLigado()); const qc = useQueryClient();
+  const [tema, setTema] = useTema(); const [som, setSom] = useState(somLigado()); const [senha, setSenha] = useState(false); const qc = useQueryClient();
   return (
+    <>
     <Menu.Root>
       <Dica texto="Sua conta" lado="right"><Menu.Trigger className="conta" aria-label="Sua conta"><Avatar pessoa={eu} t={42} dica={false} /></Menu.Trigger></Dica>
       <Menu.Portal><Menu.Positioner sideOffset={12} side="top" align="start" className="menu-lugar"><Menu.Popup className="menu menu-conta">
@@ -105,9 +107,12 @@ function Conta({ eu, aoSair, aoAtalhos }: { eu: Usuario; aoSair: () => void; aoA
         <Menu.Item className="menu-item" closeOnClick={false} onClick={() => { mudarSom(!som); setSom(!som); if (!som) tocarCampainha(); }}><Icone nome={som ? 'som' : 'mudo'} t={19} />{som ? 'Som da campainha ligado' : 'Som da campainha desligado'}</Menu.Item>
         <Menu.Item className="menu-item" onClick={aoAtalhos}><Icone nome="teclado" t={19} />Atalhos do teclado</Menu.Item>
         {fonte.demonstracao && <Menu.Item className="menu-item" onClick={() => { recomecarDemo(); void qc.invalidateQueries(); ir('fila'); }}><Icone nome="reabrir" t={19} />Recomeçar demonstração</Menu.Item>}
+        {!fonte.demonstracao && <Menu.Item className="menu-item" onClick={() => setSenha(true)}><Icone nome="cadeado" t={19} />Trocar senha</Menu.Item>}
         <Menu.Item className="menu-item" onClick={aoSair}><Icone nome="sair" t={19} />Sair</Menu.Item>
       </Menu.Popup></Menu.Positioner></Menu.Portal>
     </Menu.Root>
+    {senha && <TrocarSenha aoFechar={() => setSenha(false)} />}
+    </>
   );
 }
 

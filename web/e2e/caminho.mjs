@@ -1,15 +1,28 @@
 // Usa o site ligado à API de verdade: cria sala e pessoas, abre um chamado e leva até o fim.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const SITE = process.env.SITE ?? 'http://localhost:4173/';
 const navegador = await chromium.launch({ channel: 'chrome' });
 const erros = [];
+// Os cabeçalhos de segurança do site no ar. Valem aqui também: se barrarem algo da tela, o teste acusa.
+const protecao = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).services.web.headers[0].headers;
+
+async function visitar(quem) {
+  const pagina = await (await navegador.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+  pagina.on('pageerror', (e) => erros.push(`${quem}: ${e.message}`));
+  pagina.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) erros.push(`${quem}: ${m.text()}`); });
+  await pagina.route(SITE, async (r) => {
+    const resposta = await r.fetch();
+    await r.fulfill({ response: resposta, headers: { ...resposta.headers(), ...Object.fromEntries(protecao.map((c) => [c.key.toLowerCase(), c.value])) } });
+  });
+  await pagina.goto(SITE);
+  return pagina;
+}
 
 async function entrar(login, senha) {
-  const pagina = await (await navegador.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
-  pagina.on('pageerror', (e) => erros.push(`${login}: ${e.message}`));
-  await pagina.goto(SITE);
+  const pagina = await visitar(login);
   await pagina.getByLabel('Usuário', { exact: true }).fill(login);
   await pagina.getByLabel('Senha', { exact: true }).fill(senha);
   await pagina.getByRole('button', { name: 'Entrar' }).click();
@@ -41,9 +54,7 @@ try {
   }
 
   // Marina cria a própria conta, já entra e não enxerga o que é da TI.
-  const marina = await (await navegador.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
-  marina.on('pageerror', (e) => erros.push(`marina: ${e.message}`));
-  await marina.goto(SITE);
+  const marina = await visitar('marina');
   await marina.getByRole('button', { name: 'Criar conta' }).click();
   await marina.getByLabel('Nome completo').fill('Marina Alves');
   await marina.getByLabel('Usuário para entrar').fill('marina');
@@ -76,6 +87,20 @@ try {
   await marina.reload();
   await marina.getByRole('button', { name: 'Sim, ficou bom' }).click();
   await marina.getByText('Marina encerrou o chamado').waitFor();
+
+  // Marina troca a senha e segue na mesma tela. Quem estava em outro aparelho precisa entrar de novo, já com a senha nova.
+  const celular = await entrar('marina', 'senha-de-teste');
+  await marina.getByRole('button', { name: 'Sua conta' }).click();
+  await marina.getByRole('menuitem', { name: 'Trocar senha' }).click();
+  await marina.getByLabel('Senha atual').fill('senha-de-teste');
+  await marina.getByLabel(/^Senha nova/).fill('outra-senha-de-teste');
+  await marina.getByRole('dialog').getByRole('button', { name: 'Trocar senha' }).click();
+  await marina.getByText('Senha trocada.').waitFor();
+  await marina.reload();
+  await marina.locator('.casa').waitFor();
+  await celular.reload();
+  await celular.getByRole('button', { name: 'Entrar' }).waitFor();
+  await entrar('marina', 'outra-senha-de-teste');
   assert.deepEqual(erros, []);
   console.log('Caminho completo: ok');
 } catch (e) {

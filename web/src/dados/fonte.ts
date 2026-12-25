@@ -10,6 +10,8 @@ export interface Fonte {
   /** Cria a própria conta, sempre como solicitante, e já entra. */
   cadastrar(p: Omit<PessoaNova, 'perfil'>): Promise<Usuario>;
   sair(): Promise<void>;
+  /** Troca a própria senha e derruba as sessões dos outros aparelhos. */
+  trocarSenha(atual: string, nova: string): Promise<void>;
   chamados(): Promise<ChamadoResumo[]>;
   chamado(id: number): Promise<Chamado>;
   abrir(novo: NovoChamado): Promise<ChamadoResumo>;

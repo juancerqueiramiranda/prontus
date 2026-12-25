@@ -24,5 +24,8 @@ interface Chamados extends JpaRepository<Chamado, Long> {
     @Query("select c from Chamado c join fetch c.categoria where c.sala.id = :sala and c.id <> :menos and c.abertoEm > :desde order by c.abertoEm")
     List<Chamado> daSala(long sala, long menos, Instant desde);
 
+    @Query("select count(c) from Chamado c where c.solicitante.id = :pessoa and c.abertoEm > :desde")
+    long abertosPor(long pessoa, Instant desde);
+
     List<Chamado> findByStatusAndProntoEmBefore(Status status, Instant limite);
 }

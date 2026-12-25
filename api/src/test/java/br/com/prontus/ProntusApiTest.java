@@ -232,6 +232,86 @@ class ProntusApiTest {
         pedir(marina, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$[0].ronda").value(nullValue()));
     }
 
+    @Test
+    @DisplayName("um estranho errando a senha não tranca a conta de quem é dono dela")
+    void freioNaoTrancaODono() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            entrarDe("203.0.113.7", "helena", "errada");
+        }
+        entrarDe("203.0.113.7", "helena", SENHA).andExpect(status().isTooManyRequests());
+        entrarDe("198.51.100.4", "helena", SENHA).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("o mesmo endereço não chuta senha de muita gente")
+    void freioPorEndereco() throws Exception {
+        for (int i = 0; i < 50; i++) {
+            entrarDe("203.0.113.8", "pessoa" + i, "errada").andExpect(status().isUnauthorized());
+        }
+        entrarDe("203.0.113.8", "rafael", SENHA).andExpect(status().isTooManyRequests());
+        entrarDe("198.51.100.5", "rafael", SENHA).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("muitos endereços juntos também não chutam a senha de uma conta sem parar")
+    void freioPorConta() throws Exception {
+        for (int i = 0; i < 50; i++) {
+            entrarDe("203.0.113." + (100 + i / 5), "bruno", "errada").andExpect(status().isUnauthorized());
+        }
+        entrarDe("203.0.113.200", "bruno", "errada").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("trocar a senha pede a atual e derruba as outras sessões")
+    void trocarSenha() throws Exception {
+        var outroAparelho = entrar("marina", SENHA).andReturn().getResponse().getCookie("prontus");
+        trocarSenha(marina, "errada", "uma-senha-nova").andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value("A senha atual não confere."));
+        trocarSenha(marina, SENHA, "curta").andExpect(status().isBadRequest());
+        trocarSenha(marina, SENHA, SENHA).andExpect(status().isBadRequest());
+        pedir(outroAparelho, HttpMethod.GET, "/api/eu", null).andExpect(status().isOk());
+
+        var nova = trocarSenha(marina, SENHA, "uma-senha-nova").andExpect(status().isNoContent()).andReturn().getResponse().getCookie("prontus");
+        pedir(nova, HttpMethod.GET, "/api/eu", null).andExpect(status().isOk());
+        pedir(marina, HttpMethod.GET, "/api/eu", null).andExpect(status().isUnauthorized());
+        pedir(outroAparelho, HttpMethod.GET, "/api/eu", null).andExpect(status().isUnauthorized());
+        entrar("marina", SENHA).andExpect(status().isUnauthorized());
+        entrar("marina", "uma-senha-nova").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("sem entrar ninguém troca senha")
+    void trocarSenhaSemEntrar() throws Exception {
+        mvc.perform(post("/api/eu/senha").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"atual\":\"%s\",\"nova\":\"uma-senha-nova\"}".formatted(SENHA))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("senha com muito acento passa do limite do BCrypt e recebe um aviso, não um erro do servidor")
+    void senhaComAcento() throws Exception {
+        String nova = "{\"nome\":\"Caio Menezes\",\"login\":\"caio\",\"senha\":\"%s\"}";
+        cadastrar(nova.formatted("ç".repeat(37))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").isNotEmpty());
+        cadastrar(nova.formatted("ç".repeat(36))).andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("quem pede tem um teto de chamados e mensagens por hora, e a TI não")
+    void tetoDeChamados() throws Exception {
+        long id = abrir(marina, true);
+        for (int i = 0; i < 9; i++) {
+            abrir(marina, true);
+        }
+        String mais = "{\"salaId\":%d,\"categoriaId\":2,\"descricao\":\"De novo\",\"salaUtilizavel\":true}".formatted(sala);
+        pedir(marina, HttpMethod.POST, "/api/chamados", mais).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.mensagem").isNotEmpty());
+        abrir(teresa, true);
+
+        banco.update("insert into comentario (chamado_id, autor_id, texto) select ?, u.id, 'oi' from usuario u, generate_series(1, 60) where u.login in ('marina', 'rafael')", id);
+        String fala = "{\"texto\":\"oi\",\"interno\":false}";
+        pedir(marina, HttpMethod.POST, "/api/chamados/" + id + "/comentarios", fala).andExpect(status().isTooManyRequests());
+        pedir(rafael, HttpMethod.POST, "/api/chamados/" + id + "/comentarios", fala).andExpect(status().isNoContent());
+
+        banco.update("update chamado set aberto_em = now() - interval '2 hours'");
+        abrir(marina, true);
+    }
+
     // ---- ajudantes ----
 
     private Cookie conta(String nome, String login, Perfil perfil) throws Exception {
@@ -245,6 +325,17 @@ class ProntusApiTest {
 
     private ResultActions entrar(String login, String senha) throws Exception {
         return mvc.perform(post("/api/entrar").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(login, senha)));
+    }
+
+    private ResultActions entrarDe(String endereco, String login, String senha) throws Exception {
+        return mvc.perform(post("/api/entrar").with(csrf()).with(p -> {
+            p.setRemoteAddr(endereco);
+            return p;
+        }).contentType(MediaType.APPLICATION_JSON).content("{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(login, senha)));
+    }
+
+    private ResultActions trocarSenha(Cookie quem, String atual, String nova) throws Exception {
+        return pedir(quem, HttpMethod.POST, "/api/eu/senha", "{\"atual\":\"%s\",\"nova\":\"%s\"}".formatted(atual, nova));
     }
 
     private ResultActions cadastrar(String corpo) throws Exception {

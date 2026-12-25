@@ -15,7 +15,7 @@ import java.io.IOException;
 
 /**
  * Descobre quem fez o pedido. A pessoa é buscada no banco a cada vez, então
- * bloquear alguém ou mudar o perfil vale na hora, sem esperar a sessão vencer.
+ * bloquear alguém, mudar o perfil ou trocar a senha vale na hora, sem esperar a sessão vencer.
  */
 class FiltroDeSessao extends OncePerRequestFilter {
 
@@ -29,7 +29,7 @@ class FiltroDeSessao extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest pedido, HttpServletResponse resposta, FilterChain resto) throws ServletException, IOException {
-        sessao.ler(pedido).flatMap(usuarios::findById).filter(Usuario::isAtivo).ifPresent(u -> {
+        sessao.ler(pedido).flatMap(s -> usuarios.findById(s.usuarioId()).filter(s::valePara)).filter(Usuario::isAtivo).ifPresent(u -> {
             var quem = new Logado(u.getId(), u.getNome(), u.getPerfil());
             var acesso = UsernamePasswordAuthenticationToken.authenticated(quem, null, AuthorityUtils.createAuthorityList("ROLE_" + u.getPerfil()));
             var contexto = SecurityContextHolder.createEmptyContext();

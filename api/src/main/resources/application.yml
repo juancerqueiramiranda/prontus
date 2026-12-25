@@ -1,6 +1,9 @@
 spring:
   application:
     name: prontus
+  autoconfigure:
+    # O login é nosso: sem isto o Spring cria um usuário de teste e escreve a senha dele no log.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${PRONTUS_BANCO_URL:jdbc:postgresql://localhost:5432/prontus}
     username: ${PRONTUS_BANCO_USUARIO:prontus}

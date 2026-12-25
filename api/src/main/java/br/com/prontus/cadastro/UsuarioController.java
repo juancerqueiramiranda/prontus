@@ -29,7 +29,7 @@ class UsuarioController {
     record Novo(@NotBlank(message = "Digite o nome.") @Size(max = 120, message = "Nome longo demais.") String nome,
                 @NotBlank(message = "Digite o usuário.")
                 @Pattern(regexp = "\\s*[A-Za-z0-9._-]{2,60}\\s*", message = "O usuário aceita letras sem acento, números, ponto e traço.") String login,
-                @NotNull(message = "Digite a senha.") @Size(min = 8, max = 72, message = "A senha precisa ter de 8 a 72 caracteres.") String senha,
+                @SenhaNova String senha,
                 @NotNull(message = "Escolha o perfil.") Perfil perfil) {
     }
 

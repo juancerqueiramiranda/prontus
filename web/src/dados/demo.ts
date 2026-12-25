@@ -112,6 +112,7 @@ export const fonteDemo: Fonte = {
     banco.usuarios.push(u); banco.sessao = u.id; gravar(); return u;
   }),
   sair: () => depois(() => { banco.sessao = null; gravar(); }),
+  trocarSenha: () => depois(() => { throw new Aviso('Na demonstração não há senha para trocar.'); }),
   chamados: () => depois(() => { const u = eu(); return banco.chamados.filter((c) => ehDaTI(u) || c.solicitante.id === u.id).map(resumir); }),
   chamado: (id) => depois(() => {
     const c = achar(id); const ti = ehDaTI(eu()); const corte = Date.now() - 90 * D;

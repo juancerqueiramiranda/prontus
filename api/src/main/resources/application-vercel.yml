@@ -1,11 +1,16 @@
 # Ligado com SPRING_PROFILES_ACTIVE=vercel. A Neon preenche as variáveis PG* quando o banco é conectado ao projeto.
 spring:
   datasource:
+    # verify-full confere o certificado, para ninguém se passar pelo banco.
     # Conexão direta: o Flyway trava o banco durante a migração, e o endereço com pooler não aceita essa trava.
-    url: jdbc:postgresql://${PGHOST_UNPOOLED}/${PGDATABASE}?sslmode=require
+    url: jdbc:postgresql://${PGHOST_UNPOOLED}/${PGDATABASE}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory
     username: ${PGUSER}
     password: ${PGPASSWORD}
     hikari:
       # Sem conexão parada, o banco gratuito consegue dormir quando ninguém usa.
       minimum-idle: 0
       idle-timeout: 60000
+
+prontus:
+  # Sem valor padrão de propósito: no ar, a API só liga com o segredo definido.
+  segredo: ${PRONTUS_SEGREDO}
