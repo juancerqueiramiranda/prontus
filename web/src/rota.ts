@@ -16,4 +16,5 @@ function ler(): Rota {
 }
 export const useRota = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, ler);
 export const ir = (tela: Tela, id?: number | null) => { location.hash = `${tela}${id ? `-${id}` : ''}`; };
-export const enderecoDe = (tela: Tela, id?: number) => `${location.href.split('#')[0]}#${tela}${id ? `-${id}` : ''}`;
+// No programa instalado o endereço é interno: o link e o QR Code precisam apontar para o site (VITE_SITE).
+export const enderecoDe = (tela: Tela, id?: number) => `${import.meta.env.VITE_SITE ?? location.href.split('#')[0]}#${tela}${id ? `-${id}` : ''}`;

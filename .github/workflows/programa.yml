@@ -18,8 +18,8 @@ jobs:
   montar:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -47,7 +47,7 @@ jobs:
           if (-not $p.MainWindowHandle) { throw 'A janela não apareceu' }
           "Janela aberta: $($p.MainWindowTitle)"
           Stop-Process $p
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: Prontus-Setup, path: saida/Prontus-Setup.exe }
       - name: Deixar para baixar
         if: github.ref == 'refs/heads/main'
