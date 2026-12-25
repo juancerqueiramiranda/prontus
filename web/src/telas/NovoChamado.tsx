@@ -5,10 +5,10 @@ import { estaNaFila, haQuanto, semAcento } from '../dominio';
 import { ir } from '../rota';
 import { tocarCampainha } from '../som';
 import { Botao, BotaoIcone, Janela, avisar } from '../ui/basicos';
-import { Icone, Sino, iconeDaCategoria } from '../ui/Icone';
+import { Campainha, Icone, iconeDaCategoria } from '../ui/Icone';
 
 const MAX_FOTOS = 3;
-/** Segundos até o botão do sino chegar embaixo na animação: o som sai junto com a batida. */
+/** Segundos até o botão da campainha chegar embaixo na animação: o som sai junto com a batida. */
 const BATIDA = 0.12;
 /** Reduz a foto antes de guardar: a do celular costuma ter vários megas. */
 async function encolher(arquivo: File): Promise<string> {
@@ -81,18 +81,15 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
   );
 }
 
-/** O sino toca e a comanda do chamado sai por baixo dele. */
+/** A campainha toca e o número do chamado aparece embaixo dela. */
 function Aberto({ numero, sala, problema, parada, aoAcompanhar, aoFechar }: { numero: number; sala: string; problema: string; parada: boolean; aoAcompanhar: () => void; aoFechar: () => void }) {
   const [toque, setToque] = useState(0);
   return (
     <div className="aberto">
-      <button type="button" className="aberto-sino" aria-label="Tocar a campainha de novo" onClick={() => { tocarCampainha(BATIDA); setToque((n) => n + 1); }}><Sino key={toque} tocando /></button>
-      <div className="comanda-saida">
-        <div className="comanda">
-          <h2>Chamado {numero}</h2><p>{sala}, {problema.toLowerCase()}</p>
-          <span className={parada ? 'comanda-parada' : ''}>{parada ? 'Vai para o topo da fila' : 'Na fila da TI'}</span>
-        </div>
-      </div>
+      <button type="button" className="aberto-campainha" aria-label="Tocar a campainha de novo" onClick={() => { tocarCampainha(BATIDA); setToque((n) => n + 1); }}><Campainha key={toque} grande tocando /></button>
+      <h2>Chamado {numero} aberto</h2>
+      <p>{sala}, {problema.toLowerCase()}</p>
+      <p className={`aberto-fila ${parada ? 'aberto-parada' : 'sit-ABERTO'}`}><Icone nome={parada ? 'alerta' : 'aberto'} peso="cheio" t={18} />{parada ? 'Vai para o topo da fila' : 'Na fila da TI'}</p>
       <div className="aberto-pe"><Botao tipo="suave" grande onClick={aoFechar}>Fechar</Botao><Botao grande autoFocus onClick={aoAcompanhar}>Acompanhar</Botao></div>
     </div>
   );

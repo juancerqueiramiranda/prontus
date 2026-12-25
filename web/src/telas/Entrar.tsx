@@ -4,7 +4,7 @@ import { fonte } from '../dados';
 import { NOME_PERFIL, primeiroNome, type Perfil } from '../dominio';
 import { tocarCampainha } from '../som';
 import { Avatar, avisar, Botao, Campo } from '../ui/basicos';
-import { Campainha, Icone, Sino, type NomeIcone } from '../ui/Icone';
+import { Campainha, Icone, type NomeIcone } from '../ui/Icone';
 
 const CAMINHO: { nome: string; icone: NomeIcone; sit: string }[] = [
   { nome: 'Aberto', icone: 'aberto', sit: 'sit-ABERTO' }, { nome: 'Em andamento', icone: 'andamento', sit: 'sit-EM_ANDAMENTO' }, { nome: 'Pronto', icone: 'pronto', sit: 'sit-PRONTO' },
@@ -25,9 +25,9 @@ export function Entrar() {
       <section className="entrar-marca">
         <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
         <h1>Suporte de TI, <span>do chamado à solução.</span></h1>
-        {/* O sino toca uma vez ao abrir a página, sem som, e o caminho do chamado acende até ficar pronto. */}
+        {/* A campainha toca uma vez ao abrir a página, sem som, e o caminho do chamado acende até ficar pronto. */}
         <div className="balcao" key={toque}>
-          <button type="button" className="entrar-sino" onClick={tocar} aria-label="Tocar a campainha"><Sino tocando /></button>
+          <button type="button" className="entrar-campainha" onClick={tocar} aria-label="Tocar a campainha"><Campainha grande tocando /></button>
           <ol className="balcao-caminho" aria-label="Por onde passa um chamado">{CAMINHO.map((c) => <li key={c.nome} className={c.sit}><Icone nome={c.icone} t={18} />{c.nome}</li>)}</ol>
         </div>
       </section>

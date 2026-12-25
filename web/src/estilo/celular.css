@@ -72,8 +72,8 @@
   .entrar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; min-height: 100dvh; }
   .entrar-marca { padding: 20px 20px 0; }
   .entrar-marca h1 { max-width: 17ch; margin-top: 20px; font-size: 30px; }
-  .balcao { margin: 0 -20px; padding: 26px 20px 0; background: linear-gradient(#0000 calc(100% - 66px), var(--balcao) 0); }
-  .entrar-sino { width: 150px; }
+  .balcao { margin: 0 -20px; padding: 26px 20px 0; background: linear-gradient(#0000 calc(100% - 54px), var(--balcao) 0); }
+  .entrar-campainha { width: 116px; }
   .balcao-caminho { height: 54px; gap: 7px; font-size: 13.5px; }
   .balcao-caminho li + li::before { width: 16px; }
   .entrar-porta { padding: 26px 20px 32px; }
