@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useChamados, useEu, useSalas } from '../consultas';
 import { estaNaFila, haQuanto, semAcento, type ChamadoResumo, type Sala } from '../dominio';
+import { parado } from '../lugares';
 import { ir } from '../rota';
 import { Botao, BotaoCampainha, Dica, Vazio } from '../ui/basicos';
 import { Icone, iconeDaCategoria } from '../ui/Icone';
-import { CadastrarSalas } from './CadastrarSalas';
 
 export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
   const eu = useEu(); const { data: salas = [], isPending } = useSalas(); const { data: chamados = [], isPending: carregando } = useChamados();
-  const [nova, setNova] = useState(false); const [busca, setBusca] = useState('');
+  const [busca, setBusca] = useState('');
   const abertosDe = new Map<number, ChamadoResumo[]>();
   for (const c of chamados) if (estaNaFila(c)) abertosDe.set(c.sala.id, [...(abertosDe.get(c.sala.id) ?? []), c]);
   const parou = (s: Sala) => !!abertosDe.get(s.id)?.some((c) => c.prioridade === 'URGENTE');
@@ -20,13 +20,15 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
   return (
     <section className="painel pagina">
       <header className="pagina-topo">
-        <div><h1>Salas com problema</h1><p>Só aparecem as salas com chamado em aberto. Para achar outra, use a busca.</p></div>
-        <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" aria-label="Procurar sala" /></div>
-        {eu.perfil === 'ADMIN' && <div className="salas-acoes"><Botao tipo="suave" onClick={() => ir('lugares')}>Todas as salas</Botao><Botao icone="mais" onClick={() => setNova(true)}>Cadastrar salas</Botao></div>}
+        <div><h1>Lugares com problema</h1><p>Salas e setores com chamado em aberto. Para achar outro, use a busca.</p></div>
+        <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala ou setor" aria-label="Procurar sala ou setor" /></div>
+        {eu.perfil === 'ADMIN' && <Botao icone="mais" className="ir-cadastrar" onClick={() => ir('lugares')}>Cadastrar e organizar</Botao>}
       </header>
-      {!isPending && !carregando && !lista.length && <Vazio icone={procura ? 'porta' : 'pronto'} titulo={procura ? 'Nenhuma sala com esse nome' : 'Nenhuma sala com problema'} />}
+      {!isPending && !carregando && !lista.length && <Vazio icone={procura ? 'porta' : 'pronto'} titulo={procura ? 'Nada com esse nome' : 'Nenhum lugar com problema'} />}
+      {([['SALA', 'Salas'], ['SETOR', 'Setores']] as const).map(([tipo, titulo]) => { const deste = lista.filter((s) => s.tipo === tipo); return deste.length > 0 && <Fragment key={tipo}>
+      {deste.length < lista.length && <h2 className="salas-titulo">{titulo}</h2>}
       <ul className="salas">
-        {lista.map((s) => {
+        {deste.map((s) => {
           const abertos = abertosDe.get(s.id) ?? []; const parada = parou(s);
           return (
             <li key={s.id} className={`sala${parada ? ' sala-parada' : abertos.length ? ' sala-aviso' : ''}`}>
@@ -37,12 +39,12 @@ export function Salas({ aoAbrir }: { aoAbrir: (salaId: number) => void }) {
               <div className="sala-chamados">
                 {abertos.map((c) => <a key={c.id} href={`#fila-${c.id}`} aria-label={`Chamado ${c.id}, ${c.categoria.nome}`}><Icone nome={iconeDaCategoria(c.categoria.nome)} t={20} peso="duo" /><span>{c.categoria.nome}</span><time dateTime={c.abertoEm}>{haQuanto(c.abertoEm)}</time></a>)}
               </div>
-              <p className="sala-estado">{parada ? <><Icone nome="alerta" t={16} />Sala parada</> : abertos.length ? <><Icone nome="porta" t={16} />Dá para usar</> : <><Icone nome="pronto" t={16} />Tudo certo</>}</p>
+              <p className="sala-estado">{parada ? <><Icone nome="alerta" t={16} />{parado(s.tipo)}</> : abertos.length ? <><Icone nome="porta" t={16} />{s.tipo === 'SALA' ? 'Dá para usar' : 'Dá para trabalhar'}</> : <><Icone nome="pronto" t={16} />Tudo certo</>}</p>
             </li>
           );
         })}
       </ul>
-      {nova && <CadastrarSalas aoFechar={() => setNova(false)} />}
+      </Fragment>; })}
     </section>
   );
 }

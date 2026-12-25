@@ -5,7 +5,9 @@ export type Acao = 'ASSUMIR' | 'AGUARDAR' | 'RETOMAR' | 'CONCLUIR' | 'CONFIRMAR'
 
 export interface Usuario { id: number; nome: string; login: string; perfil: Perfil; ativo: boolean }
 export interface Pessoa { id: number; nome: string }
-export interface Sala { id: number; nome: string; bloco: string | null; andar: string | null; /** Bloco e andar juntos, para mostrar. */ local: string | null; ativa: boolean; ronda: Ronda | null }
+export type TipoDeLugar = 'SALA' | 'SETOR';
+/** Um lugar que abre chamado: uma sala ou um setor. */
+export interface Sala { id: number; tipo: TipoDeLugar; nome: string; bloco: string | null; andar: string | null; /** Bloco e andar juntos, para mostrar. */ local: string | null; ativa: boolean; ronda: Ronda | null }
 export interface Ronda { em: string; por: string; tudoCerto: boolean }
 export interface Categoria { id: number; nome: string }
 export interface Comentario { id: number; autor: Pessoa; texto: string; interno: boolean; em: string }
@@ -14,7 +16,7 @@ export interface Vizinho { id: number; categoria: string; abertoEm: string; stat
 
 export interface ChamadoResumo {
   id: number;
-  sala: { id: number; nome: string; local: string | null };
+  sala: { id: number; tipo: TipoDeLugar; nome: string; local: string | null };
   categoria: Categoria;
   solicitante: Pessoa;
   tecnico: Pessoa | null;

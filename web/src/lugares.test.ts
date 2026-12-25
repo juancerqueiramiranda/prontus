@@ -8,13 +8,13 @@ const nomes = (l: { nome: string }[]) => l.map((s) => s.nome);
 it('cria a faixa de um andar', () => {
   const l = salasDaFaixa(faixa);
   expect(l).toHaveLength(20);
-  expect(l[0]).toEqual({ nome: 'Sala 101', bloco: 'Bloco A', andar: '1º andar' });
+  expect(l[0]).toEqual({ tipo: 'SALA', nome: 'Sala 101', bloco: 'Bloco A', andar: '1º andar' });
   expect(l.at(-1)!.nome).toBe('Sala 120');
 });
 it('repete nos andares de cima acompanhando a centena', () => {
   const l = salasDaFaixa({ ...faixa, ateAndar: '4' });
   expect(l).toHaveLength(80);
-  expect(l.at(-1)).toEqual({ nome: 'Sala 420', bloco: 'Bloco A', andar: '4º andar' });
+  expect(l.at(-1)).toEqual({ tipo: 'SALA', nome: 'Sala 420', bloco: 'Bloco A', andar: '4º andar' });
   expect(nomes(salasDaFaixa({ ...faixa, andar: 'Térreo', ateAndar: '1º andar', de: '1', ate: '2' }))).toEqual(['Sala 1', 'Sala 2', 'Sala 101', 'Sala 102']);
   expect(salasDaFaixa({ ...faixa, andar: '10', ateAndar: '11', de: '1001', ate: '1001' }).map((s) => s.nome)).toEqual(['Sala 1001', 'Sala 1101']);
 });
@@ -26,12 +26,17 @@ it('faixa invertida, vazia ou grande demais não cria nada', () => {
 });
 it('lê o que vem da planilha, sem o título, e completa com o lugar escolhido', () => {
   expect(salasDaLista('Sala\tBloco\tAndar\r\nSala 1\tBloco B\t2\r\n\r\nAuditório\t\t\r\n', { bloco: 'Bloco A', andar: 'Térreo' })).toEqual([
-    { nome: 'Sala 1', bloco: 'Bloco B', andar: '2º andar' }, { nome: 'Auditório', bloco: 'Bloco A', andar: 'Térreo' },
+    { tipo: 'SALA', nome: 'Sala 1', bloco: 'Bloco B', andar: '2º andar' }, { tipo: 'SALA', nome: 'Auditório', bloco: 'Bloco A', andar: 'Térreo' },
   ]);
   expect(nomes(salasDaLista('Biblioteca; Bloco C\nSala 2, fundos; Bloco C', { bloco: '', andar: '' }))).toEqual(['Biblioteca', 'Sala 2, fundos']);
 });
+it('lê os setores um por linha ou separados por vírgula, e com colunas quando vêm da planilha', () => {
+  const vazio = { bloco: '', andar: '' };
+  expect(nomes(salasDaLista('Financeiro, RH\nCompras,\n', vazio, 'SETOR'))).toEqual(['Financeiro', 'RH', 'Compras']);
+  expect(salasDaLista('Setor\tBloco\tAndar\nVendas, Marketing\tMatriz\t2', vazio, 'SETOR')).toEqual([{ tipo: 'SETOR', nome: 'Vendas, Marketing', bloco: 'Matriz', andar: '2º andar' }]);
+});
 it('separa as que já existem e as repetidas, e a mesma sala em outro bloco é nova', () => {
-  const existe: Sala = { id: 1, nome: 'sala 101', bloco: 'bloco a', andar: '1º andar', local: null, ativa: true, ronda: null };
+  const existe: Sala = { id: 1, tipo: 'SALA', nome: 'sala 101', bloco: 'bloco a', andar: '1º andar', local: null, ativa: true, ronda: null };
   const novas = [...salasDaFaixa({ ...faixa, ate: '102' }), ...salasDaFaixa({ ...faixa, ate: '102' }), ...salasDaFaixa({ ...faixa, bloco: 'Bloco B', ate: '101' })];
   const r = conferir(novas, [existe]);
   expect(r.repetidas).toBe(3); expect(r.criar.map((s) => `${s.nome} ${s.bloco}`)).toEqual(['Sala 102 Bloco A', 'Sala 101 Bloco B']);

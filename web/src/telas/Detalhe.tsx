@@ -88,7 +88,7 @@ export function Detalhe({ id }: { id: number }) {
           <div className="fatos">
             <span><Avatar pessoa={c.solicitante} t={26} dica={false} />{c.solicitante.nome}</span>
             <span><Icone nome="relogio" t={17} />{dataHora(c.abertoEm)}</span>
-            <span className={c.salaUtilizavel ? '' : 'fato-ruim'}><Icone nome="porta" t={17} />{c.salaUtilizavel ? 'Dá para usar a sala' : 'Não dá para usar a sala'}</span>
+            <span className={c.salaUtilizavel ? '' : 'fato-ruim'}><Icone nome="porta" t={17} />{c.salaUtilizavel ? 'Dá' : 'Não dá'} para {c.sala.tipo === 'SALA' ? 'usar a sala' : 'trabalhar'}</span>
             {c.tecnico && <span><Avatar pessoa={c.tecnico} t={26} dica={false} />{c.tecnico.id === eu.id ? 'Com você' : `Com ${primeiroNome(c.tecnico.nome)}`}</span>}
           </div>
         </div>
@@ -146,7 +146,7 @@ function LinhaDaSala({ c }: { c: Chamado }) {
   return (
     <div className={`linha-sala${n >= LIMITE_REPETIDO ? ' repete' : ''}`}>
       <div className="linha-sala-topo">
-        <h2>Esta sala em 90 dias</h2>
+        <h2>{c.sala.tipo === 'SALA' ? 'Esta sala' : 'Este setor'} em 90 dias</h2>
         {n >= LIMITE_REPETIDO ? <span className="repetido"><Icone nome="alerta" t={16} />{n}º chamado de {c.categoria.nome.toLowerCase()}</span>
           : <span>{pontos.length === 1 ? 'Primeiro chamado' : `${pontos.length} chamados`}</span>}
       </div>

@@ -33,25 +33,27 @@ import java.util.stream.Collectors;
 @RequestMapping("/api")
 class SalaController {
 
-    record Nova(@NotBlank(message = "Toda sala precisa de um nome.") @Size(max = 80, message = "Nome longo demais.") String nome,
+    /** Sem tipo, é sala. */
+    record Nova(TipoDeLugar tipo, @NotBlank(message = "Falta o nome.") @Size(max = 80, message = "Nome longo demais.") String nome,
                 @Size(max = 80, message = "Nome do bloco longo demais.") String bloco,
                 @Size(max = 40, message = "Nome do andar longo demais.") String andar) {
     }
 
-    record Lote(@NotEmpty(message = "Nenhuma sala para criar.") @Size(max = 1000, message = "Crie até 1000 salas de cada vez.") List<@Valid @NotNull Nova> salas) {
+    record Lote(@NotEmpty(message = "Nada para criar.") @Size(max = 1000, message = "Crie até 1000 de cada vez.") List<@Valid @NotNull Nova> salas) {
     }
 
     record Criadas(int criadas, int repetidas) {
     }
 
-    /** Sem nome, muda só o lugar. */
-    record Mudanca(@NotEmpty(message = "Escolha as salas.") @Size(max = 5000, message = "Salas demais de uma vez.") List<@NotNull Long> ids,
+    /** Sem nome ou sem tipo, eles ficam como estão. */
+    record Mudanca(@NotEmpty(message = "Escolha os lugares.") @Size(max = 5000, message = "Lugares demais de uma vez.") List<@NotNull Long> ids,
+                   TipoDeLugar tipo,
                    @Size(max = 80, message = "Nome longo demais.") String nome,
                    @Size(max = 80, message = "Nome do bloco longo demais.") String bloco,
                    @Size(max = 40, message = "Nome do andar longo demais.") String andar) {
     }
 
-    record Escolhidas(@NotEmpty(message = "Escolha as salas.") @Size(max = 5000, message = "Salas demais de uma vez.") List<@NotNull Long> ids) {
+    record Escolhidas(@NotEmpty(message = "Escolha os lugares.") @Size(max = 5000, message = "Lugares demais de uma vez.") List<@NotNull Long> ids) {
     }
 
     record Visita(boolean tudoCerto) {
@@ -63,7 +65,7 @@ class SalaController {
         }
     }
 
-    record SalaDados(long id, String nome, String bloco, String andar, String local, boolean ativa, RondaDados ronda) {
+    record SalaDados(long id, TipoDeLugar tipo, String nome, String bloco, String andar, String local, boolean ativa, RondaDados ronda) {
     }
 
     record CategoriaDados(long id, String nome) {
@@ -89,7 +91,7 @@ class SalaController {
     public List<SalaDados> todas(@AuthenticationPrincipal Logado quem) {
         var ultimas = quem.daTI() ? rondas.ultimas().stream().collect(Collectors.toMap(r -> r.getSala().getId(), Function.identity())) : java.util.Map.<Long, Ronda>of();
         return salas.findAllByOrderByNome().stream()
-                .map(s -> new SalaDados(s.getId(), s.getNome(), s.getBloco(), s.getAndar(), s.getLocal(), s.isAtiva(), RondaDados.de(ultimas.get(s.getId())))).toList();
+                .map(s -> new SalaDados(s.getId(), s.getTipo(), s.getNome(), s.getBloco(), s.getAndar(), s.getLocal(), s.isAtiva(), RondaDados.de(ultimas.get(s.getId())))).toList();
     }
 
     /** Cria uma ou centenas. As que já existem no mesmo lugar são puladas, então dá para repetir o pedido sem medo. */
@@ -100,9 +102,12 @@ class SalaController {
         var unicas = new LinkedHashMap<String, Sala>();
         for (var n : lote.salas()) {
             var s = new Sala(n.nome(), n.bloco(), n.andar());
+            if (n.tipo() != null) {
+                s.virar(n.tipo());
+            }
             unicas.putIfAbsent((s.getNome() + "\n" + s.getBloco() + "\n" + s.getAndar()).toLowerCase(Locale.ROOT), s);
         }
-        int criadas = salas.criar(coluna(unicas.values(), Sala::getNome), coluna(unicas.values(), Sala::getBloco), coluna(unicas.values(), Sala::getAndar));
+        int criadas = salas.criar(coluna(unicas.values(), s -> s.getTipo().name()), coluna(unicas.values(), Sala::getNome), coluna(unicas.values(), Sala::getBloco), coluna(unicas.values(), Sala::getAndar));
         return new Criadas(criadas, lote.salas().size() - criadas);
     }
 
@@ -111,18 +116,21 @@ class SalaController {
     @Transactional
     public void mudar(@Valid @RequestBody Mudanca m) {
         if (m.nome() != null && (m.nome().isBlank() || m.ids().size() > 1)) {
-            throw new Problema(HttpStatus.BAD_REQUEST, m.nome().isBlank() ? "Toda sala precisa de um nome." : "Mude o nome de uma sala por vez.");
+            throw new Problema(HttpStatus.BAD_REQUEST, m.nome().isBlank() ? "Falta o nome." : "Mude um nome por vez.");
         }
         for (var s : salas.findByIdInAndAtivaTrue(m.ids())) {
             if (m.nome() != null) {
                 s.renomear(m.nome());
+            }
+            if (m.tipo() != null) {
+                s.virar(m.tipo());
             }
             s.mudarPara(m.bloco(), m.andar());
         }
         try {
             salas.flush();
         } catch (DataIntegrityViolationException e) {
-            throw Problema.conflito("Já existe uma sala com esse nome nesse lugar.");
+            throw Problema.conflito("Esse nome já existe nesse bloco e andar.");
         }
     }
 
@@ -133,7 +141,7 @@ class SalaController {
         var ocupadas = salas.comChamadoAberto(e.ids());
         if (!ocupadas.isEmpty()) {
             throw Problema.conflito(ocupadas.size() == 1 ? ocupadas.getFirst() + " tem chamado em aberto. Resolva antes de apagar."
-                    : ocupadas.size() + " dessas salas têm chamado em aberto. Resolva antes de apagar.");
+                    : ocupadas.size() + " desses lugares têm chamado em aberto. Resolva antes de apagar.");
         }
         salas.apagarSemUso(e.ids());
         salas.desativar(e.ids());
@@ -146,7 +154,7 @@ class SalaController {
     @PostMapping("/salas/{id}/rondas")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void visitar(@PathVariable long id, @RequestBody Visita visita, @AuthenticationPrincipal Logado quem) {
-        var sala = salas.findById(id).orElseThrow(() -> Problema.naoExiste("Essa sala não existe."));
+        var sala = salas.findById(id).orElseThrow(() -> Problema.naoExiste("Esse lugar não existe."));
         rondas.save(new Ronda(sala, usuarios.getReferenceById(quem.id()), visita.tudoCerto(), relogio.instant()));
     }
 

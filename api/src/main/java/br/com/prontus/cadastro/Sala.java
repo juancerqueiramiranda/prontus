@@ -2,6 +2,8 @@ package br.com.prontus.cadastro;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -10,12 +12,15 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/** Um lugar que abre chamado: uma sala ou um setor. */
 @Entity
 public class Sala {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Enumerated(EnumType.STRING)
+    private TipoDeLugar tipo = TipoDeLugar.SALA;
     private String nome;
     @Column(name = "local")
     private String bloco;
@@ -36,6 +41,10 @@ public class Sala {
         return limpo.isEmpty() ? null : limpo;
     }
 
+    void virar(TipoDeLugar tipo) {
+        this.tipo = tipo;
+    }
+
     void renomear(String nome) {
         this.nome = arrumar(nome);
     }
@@ -47,6 +56,10 @@ public class Sala {
 
     public Long getId() {
         return id;
+    }
+
+    public TipoDeLugar getTipo() {
+        return tipo;
     }
 
     public String getNome() {

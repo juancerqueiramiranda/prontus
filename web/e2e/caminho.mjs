@@ -33,15 +33,16 @@ async function entrar(login, senha) {
 try {
   const admin = await entrar('admin', process.env.SENHA_ADMIN);
   await admin.goto(`${SITE}#salas`);
-  await admin.getByRole('button', { name: 'Cadastrar salas' }).click();
+  await admin.getByRole('button', { name: 'Cadastrar e organizar' }).click();
+  await admin.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await admin.getByRole('radio', { name: 'Uma sala' }).click();
   await admin.getByLabel('Nome da sala').fill('Sala 7');
   await admin.getByLabel('Bloco', { exact: true }).fill('Bloco A');
   await admin.getByRole('button', { name: 'Criar 1 sala' }).click();
 
   // Um bloco inteiro de uma vez: quatro andares com 80 salas cada.
-  await admin.getByRole('heading', { name: 'Todas as salas' }).waitFor();
-  await admin.getByRole('button', { name: 'Cadastrar salas' }).click();
+  await admin.getByRole('heading', { name: 'Salas e setores' }).waitFor();
+  await admin.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await admin.getByLabel('Bloco', { exact: true }).fill('Bloco B');
   await admin.getByLabel('Andar', { exact: true }).fill('1');
   await admin.getByLabel(/^Até o andar/).fill('4');
@@ -51,7 +52,7 @@ try {
   await admin.getByText('321 salas em 2 blocos').waitFor();
 
   // Colar da planilha: a que já existe não se repete, e a mesma sala em outro bloco é nova.
-  await admin.getByRole('button', { name: 'Cadastrar salas' }).click();
+  await admin.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await admin.getByRole('radio', { name: 'Colar lista' }).click();
   await admin.getByLabel('Lista de salas').fill('Sala\tBloco\tAndar\nSala 101\tBloco B\t1\nSala 101\tBloco C\t1\nAuditório\tBloco C\tTérreo');
   await admin.getByText('1 sala já existe').waitFor();
@@ -61,7 +62,7 @@ try {
   // Muda uma de lugar e apaga um andar inteiro.
   await admin.getByRole('button', { name: 'Auditório', exact: true }).click();
   await admin.getByRole('button', { name: 'Mudar nome ou lugar' }).click();
-  await admin.getByLabel('Nome da sala').fill('Auditório Central');
+  await admin.getByLabel('Nome', { exact: true }).fill('Auditório Central');
   await admin.getByRole('button', { name: 'Salvar' }).click();
   await admin.getByRole('button', { name: 'Auditório Central' }).waitFor();
   await admin.getByRole('button', { name: 'Marcar todas: Bloco B, 4º andar' }).click();
@@ -69,10 +70,18 @@ try {
   await admin.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
   await admin.getByText('243 salas em 3 blocos').waitFor();
 
+  // Uma empresa se organiza por setores: vários nomes de uma vez, separados das salas.
+  await admin.getByRole('tab', { name: /Setores/ }).click();
+  await admin.getByRole('button', { name: 'Cadastrar', exact: true }).click();
+  await admin.getByLabel('Lista de setores').fill('Financeiro\nRecursos Humanos\nCompras');
+  await admin.getByRole('button', { name: 'Criar 3 setores' }).click();
+  await admin.getByRole('tab', { name: 'Setores 3' }).waitFor();
+  await admin.getByRole('tab', { name: 'Salas 243' }).waitFor();
+
   await admin.goto(`${SITE}#salas`);
   // Sala sem problema só aparece na busca.
-  await admin.getByText('Nenhuma sala com problema').waitFor();
-  await admin.getByLabel('Procurar sala').fill('sala 7');
+  await admin.getByText('Nenhum lugar com problema').waitFor();
+  await admin.getByLabel('Procurar sala ou setor').fill('sala 7');
   await admin.getByRole('heading', { name: 'Sala 7', exact: true }).waitFor();
 
   await admin.goto(`${SITE}#pessoas`);

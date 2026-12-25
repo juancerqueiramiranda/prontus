@@ -2,7 +2,7 @@
 
 <h1 align="center">Prontus</h1>
 
-<p align="center">Chamados de TI por sala, do pedido até ficar pronto.</p>
+<p align="center">Chamados de TI por sala ou setor, do pedido até ficar pronto.</p>
 
 ![Ficha de um chamado: projetor da Sala 7, em andamento, com o histórico da sala em 90 dias](docs/ficha.png)
 
@@ -15,7 +15,7 @@ Quando algo quebra em uma sala, alguém avisa por mensagem, outro anota em um pa
 - **Fila por prioridade:** sala que não dá para usar vai para o topo
 - **Histórico da sala:** mostra quando o mesmo defeito já voltou três vezes em 90 dias
 - **Ronda:** a volta diária pelas salas, com um toque para cada uma
-- **Salas por bloco e andar:** cria um bloco inteiro de uma vez ou a partir da lista de uma planilha
+- **Salas e setores:** organizados por bloco e andar, com um prédio inteiro criado de uma vez ou a partir da lista de uma planilha
 - **Notas internas** que só a TI vê
 - **Relatórios** de chamados por semana, tempo até ficar pronto e salas com mais problemas
 - **Busca e atalhos de teclado**, tema claro e escuro, telas para o celular
@@ -27,7 +27,7 @@ Quando algo quebra em uma sala, alguém avisa por mensagem, outro anota em um pa
 | --- | --- |
 | Solicitante | Criar a própria conta, abrir chamados, conversar com a TI, confirmar ou reabrir |
 | Técnico | Atender a fila, mudar prioridade, fazer a ronda |
-| Admin | Tudo do técnico, mais salas, relatórios e pessoas, com senha nova para quem esqueceu |
+| Admin | Tudo do técnico, mais salas e setores, relatórios e pessoas, com senha nova para quem esqueceu |
 
 ## Tecnologias
 

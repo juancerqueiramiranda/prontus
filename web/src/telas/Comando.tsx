@@ -27,7 +27,7 @@ export function Comando({ aoFechar, aoAbrir, acoes }: { aoFechar: () => void; ao
   return (
     <Janela aberta titulo="Buscar" semTopo aoFechar={aoFechar}>
       <div className="comando">
-        <div className="comando-busca"><Icone nome="buscar" t={21} /><input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={teclar} placeholder={ehDaTI(eu) ? 'Sala, problema, pessoa ou número' : 'Sala ou problema'} aria-label="Buscar" role="combobox" aria-expanded aria-controls="achados" aria-activedescendant={achados[i] ? `ach-${achados[i].chave}` : undefined} /></div>
+        <div className="comando-busca"><Icone nome="buscar" t={21} /><input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={teclar} placeholder={ehDaTI(eu) ? 'Sala, setor, problema, pessoa ou número' : 'Sala, setor ou problema'} aria-label="Buscar" role="combobox" aria-expanded aria-controls="achados" aria-activedescendant={achados[i] ? `ach-${achados[i].chave}` : undefined} /></div>
         <ul id="achados" role="listbox">{achados.map((a, n) => (
           <li key={a.chave} id={`ach-${a.chave}`} role="option" aria-selected={n === i} onMouseMove={() => setI(n)} onClick={() => escolher(a)}><Icone nome={a.icone} t={20} /><span>{a.texto}</span>{a.lado && <small>{a.lado}</small>}</li>
         ))}</ul>

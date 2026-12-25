@@ -26,7 +26,7 @@ function semear(): Banco {
     ['Sala 3', 'Bloco A', 3 * H], ['Sala 7', 'Bloco A', 27 * H], ['Sala 12', 'Bloco B', 26 * H], ['Laboratório 2', 'Bloco B', 2 * H],
     ['Auditório', 'Bloco C', 4 * D], ['Recepção', 'Bloco C', 3 * H], ['Biblioteca', 'Bloco C', 6 * D], ['Coordenação', 'Bloco C', null],
   ] as [string, string, number | null][]).map(([nome, bloco, t], i) => ({
-    id: i + 1, nome, bloco, andar: 'Térreo', local: `${bloco}, Térreo`, ativa: true, ronda: t === null ? null : { em: ha(t), por: 'Rafael Dias', tudoCerto: ![2, 4].includes(i) },
+    id: i + 1, tipo: ['Recepção', 'Coordenação'].includes(nome) ? 'SETOR' as const : 'SALA' as const, nome, bloco, andar: 'Térreo', local: `${bloco}, Térreo`, ativa: true, ronda: t === null ? null : { em: ha(t), por: 'Rafael Dias', tudoCerto: ![2, 4].includes(i) },
   }));
   const p = (id: number) => { const u = usuarios[id - 1]!; return { id: u.id, nome: u.nome }; };
   let ev = 1; let co = 1;
@@ -46,7 +46,7 @@ function semear(): Banco {
     if (s.st === 'ENCERRADO') passo('ENCERRADO', 0.96, s.de);
     const sala = salas[s.sala - 1]!;
     return {
-      id: s.id, sala: { id: sala.id, nome: sala.nome, local: sala.local }, categoria: categorias[s.cat - 1]!, solicitante: p(s.de), tecnico: s.tec ? p(s.tec) : null,
+      id: s.id, sala: { id: sala.id, tipo: sala.tipo, nome: sala.nome, local: sala.local }, categoria: categorias[s.cat - 1]!, solicitante: p(s.de), tecnico: s.tec ? p(s.tec) : null,
       descricao: s.desc, salaUtilizavel: s.usa, prioridade: s.pri, status: s.st, abertoEm,
       prontoEm: feito ? ha(s.t * (s.st === 'PRONTO' ? 0.2 : 0.97)) : null, encerradoEm: s.st === 'ENCERRADO' ? ha(s.t * 0.96) : null, versao: 0,
       comentarios: (s.conversa ?? []).map(([autor, t, texto, interno]) => ({ id: co++, autor: p(autor), texto, interno: !!interno, em: ha(t) })),
@@ -127,7 +127,7 @@ export const fonteDemo: Fonte = {
   abrir: (n) => depois(() => {
     const u = eu(); const sala = banco.salas.find((s) => s.id === n.salaId)!; const agora = new Date().toISOString();
     const c: Guardado = {
-      id: Math.max(...banco.chamados.map((x) => x.id)) + 1, sala: { id: sala.id, nome: sala.nome, local: sala.local },
+      id: Math.max(...banco.chamados.map((x) => x.id)) + 1, sala: { id: sala.id, tipo: sala.tipo, nome: sala.nome, local: sala.local },
       categoria: banco.categorias.find((x) => x.id === n.categoriaId)!, solicitante: pessoa(u), tecnico: null, descricao: n.descricao.trim(),
       salaUtilizavel: n.salaUtilizavel, prioridade: n.salaUtilizavel ? 'NORMAL' : 'URGENTE', status: 'ABERTO', abertoEm: agora, prontoEm: null,
       encerradoEm: null, versao: 0, comentarios: [], eventos: [], fotos: n.fotos,
@@ -156,15 +156,15 @@ export const fonteDemo: Fonte = {
   salas: () => depois(() => banco.salas),
   criarSalas: (novas) => depois(() => {
     const { criar, repetidas } = conferir(novas, banco.salas);
-    for (const n of criar) { const lugar = { bloco: n.bloco || null, andar: n.andar || null }; banco.salas.push({ id: banco.seq++, nome: n.nome, ...lugar, local: localDe(lugar), ativa: true, ronda: null }); }
+    for (const n of criar) { const lugar = { bloco: n.bloco || null, andar: n.andar || null }; banco.salas.push({ id: banco.seq++, tipo: n.tipo, nome: n.nome, ...lugar, local: localDe(lugar), ativa: true, ronda: null }); }
     gravar(); return { criadas: criar.length, repetidas };
   }),
   mudarSalas: (ids, para) => depois(() => {
     const lugar = { bloco: para.bloco || null, andar: para.andar || null }; const mudam = new Set(ids);
-    const depoisDe = banco.salas.filter((s) => s.ativa).map((s) => (mudam.has(s.id) ? { ...s, ...lugar, nome: para.nome ?? s.nome, local: localDe(lugar) } : s));
-    if (new Set(depoisDe.map(chaveDaSala)).size < depoisDe.length) throw new Aviso('Já existe uma sala com esse nome nesse lugar.');
+    const depoisDe = banco.salas.filter((s) => s.ativa).map((s) => (mudam.has(s.id) ? { ...s, ...lugar, tipo: para.tipo, nome: para.nome ?? s.nome, local: localDe(lugar) } : s));
+    if (new Set(depoisDe.map(chaveDaSala)).size < depoisDe.length) throw new Aviso('Esse nome já existe nesse bloco e andar.');
     banco.salas = [...depoisDe, ...banco.salas.filter((s) => !s.ativa)];
-    for (const c of banco.chamados) { const s = mudam.has(c.sala.id) && depoisDe.find((x) => x.id === c.sala.id); if (s) c.sala = { id: s.id, nome: s.nome, local: s.local }; }
+    for (const c of banco.chamados) { const s = mudam.has(c.sala.id) && depoisDe.find((x) => x.id === c.sala.id); if (s) c.sala = { id: s.id, tipo: s.tipo, nome: s.nome, local: s.local }; }
     gravar();
   }),
   apagarSalas: (ids) => depois(() => {

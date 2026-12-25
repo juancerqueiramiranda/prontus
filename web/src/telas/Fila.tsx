@@ -46,7 +46,7 @@ export function Fila({ id, aoAbrir, aoBuscar }: { id: number | null; aoAbrir: ()
     <div className={`tela-fila${id ? ' com-chamado' : ''}`}>
       <section className="painel lista" aria-label="Chamados">
         <header className="lista-topo">
-          <div><h1>{ti ? 'Chamados' : 'Meus chamados'}</h1>{ti && <p className={urgentes ? 'tem-parada' : ''}>{urgentes ? `${urgentes} ${urgentes === 1 ? 'sala parada' : 'salas paradas'} agora` : 'Nenhuma sala parada'}</p>}</div>
+          <div><h1>{ti ? 'Chamados' : 'Meus chamados'}</h1>{ti && <p className={urgentes ? 'tem-parada' : ''}>{urgentes ? `${urgentes} ${urgentes === 1 ? 'lugar parado' : 'lugares parados'} agora` : 'Nada parado agora'}</p>}</div>
           {/* No computador, buscar e abrir ficam no menu lateral. Estes dois só aparecem no celular. */}
           <div className="so-celular"><BotaoIcone icone="buscar" nome="Buscar" onClick={aoBuscar} />{ti && <Botao icone="mais" onClick={aoAbrir}>Novo</Botao>}</div>
         </header>
@@ -55,11 +55,11 @@ export function Fila({ id, aoAbrir, aoBuscar }: { id: number | null; aoAbrir: ()
           {isPending ? <div className="esqueleto">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>
             : !lista.length ? (
               <Vazio icone={aba === 'fila' ? 'campainha' : 'pronto'} titulo={aba === 'fila' ? (ti ? 'Fila vazia' : 'Nada em aberto') : 'Nada por aqui'}>
-                {aba === 'fila' ? (ti ? 'Quando alguém tocar a campainha, o chamado aparece aqui.' : 'Se algo der problema na sala, abra um chamado.') : aba === 'meus' ? 'Assuma um chamado da fila para ele vir para cá.' : null}
+                {aba === 'fila' ? (ti ? 'Quando alguém tocar a campainha, o chamado aparece aqui.' : 'Se algo der problema, abra um chamado.') : aba === 'meus' ? 'Assuma um chamado da fila para ele vir para cá.' : null}
               </Vazio>
             ) : grupos.map(([p, itens]) => (
               <div key={p ?? 'todos'} className="grupo">
-                {p && <h2 className={`grupo-${p}`}>{p === 'URGENTE' ? 'Sala parada' : `Prioridade ${NOME_PRIORIDADE[p].toLowerCase()}`}</h2>}
+                {p && <h2 className={`grupo-${p}`}>{p === 'URGENTE' ? 'Parados' : `Prioridade ${NOME_PRIORIDADE[p].toLowerCase()}`}</h2>}
                 <ul>{itens.map((c) => <Linha key={c.id} c={c} marcado={c.id === id} ti={ti} />)}</ul>
               </div>
             ))}

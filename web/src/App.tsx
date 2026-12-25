@@ -31,7 +31,7 @@ export function App() {
 interface Item { tela: Tela; nome: string; curto: string; icone: NomeIcone }
 const menuDe = (eu: Usuario): Item[] => [
   { tela: 'fila', nome: ehDaTI(eu) ? 'Chamados' : 'Meus chamados', curto: 'Chamados', icone: 'fila' },
-  ...(ehDaTI(eu) ? [{ tela: 'ronda', nome: 'Ronda', curto: 'Ronda', icone: 'ronda' }, { tela: 'salas', nome: 'Salas', curto: 'Salas', icone: 'porta' }] as Item[] : []),
+  ...(ehDaTI(eu) ? [{ tela: 'ronda', nome: 'Ronda', curto: 'Ronda', icone: 'ronda' }, { tela: 'salas', nome: 'Lugares', curto: 'Lugares', icone: 'porta' }] as Item[] : []),
   ...(eu.perfil === 'ADMIN' ? [{ tela: 'relatorios', nome: 'Relatórios', curto: 'Relatórios', icone: 'barras' }, { tela: 'pessoas', nome: 'Pessoas', curto: 'Pessoas', icone: 'pessoas' }] as Item[] : []),
 ];
 

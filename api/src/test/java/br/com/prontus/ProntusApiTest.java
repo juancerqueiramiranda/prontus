@@ -246,7 +246,7 @@ class ProntusApiTest {
         assertThat(banco.queryForObject("select count(*) from sala where nome = 'Sala 7' and local in ('Bloco A', 'Bloco B')", Integer.class)).isEqualTo(2);
 
         pedir(helena, HttpMethod.POST, "/api/salas", "{\"salas\":[]}").andExpect(status().isBadRequest());
-        pedir(helena, HttpMethod.POST, "/api/salas", lote(" ", "", "")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value("Toda sala precisa de um nome."));
+        pedir(helena, HttpMethod.POST, "/api/salas", lote(" ", "", "")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").value("Falta o nome."));
         pedir(helena, HttpMethod.POST, "/api/salas", lote("x".repeat(81), "", "")).andExpect(status().isBadRequest());
     }
 
@@ -259,9 +259,20 @@ class ProntusApiTest {
 
         long outra = salas.save(new Sala("Sala 107", "Bloco B", "1º andar")).getId();
         pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d,%d],\"bloco\":\"Bloco C\",\"andar\":\"\"}".formatted(sala, outra)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.mensagem").value("Já existe uma sala com esse nome nesse lugar."));
+                .andExpect(jsonPath("$.mensagem").value("Esse nome já existe nesse bloco e andar."));
         assertThat(salas.findById(sala).orElseThrow().getBloco()).isEqualTo("Bloco A");
         pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d,%d],\"nome\":\"X\"}".formatted(sala, outra)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("setor é separado de sala, e uma sala pode virar setor")
+    void setores() throws Exception {
+        pedir(helena, HttpMethod.POST, "/api/salas", "{\"salas\":[{\"tipo\":\"SETOR\",\"nome\":\"Financeiro\"},{\"nome\":\"Sala 8\"}]}").andExpect(jsonPath("$.criadas").value(2));
+        pedir(marina, HttpMethod.GET, "/api/salas", null).andExpect(jsonPath("$[*].tipo").value(contains("SETOR", "SALA", "SALA")));
+        long id = abrir(marina, true);
+        pedir(helena, HttpMethod.PATCH, "/api/salas", "{\"ids\":[%d],\"tipo\":\"SETOR\"}".formatted(sala)).andExpect(status().isNoContent());
+        pedir(marina, HttpMethod.GET, "/api/chamados/" + id, null).andExpect(jsonPath("$.sala.tipo").value("SETOR"));
+        pedir(helena, HttpMethod.POST, "/api/salas", "{\"salas\":[{\"tipo\":\"ANDAR\",\"nome\":\"X\"}]}").andExpect(status().isBadRequest());
     }
 
     @Test

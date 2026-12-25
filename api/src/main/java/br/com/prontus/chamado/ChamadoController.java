@@ -22,10 +22,10 @@ import java.util.List;
 @RequestMapping("/api/chamados")
 class ChamadoController {
 
-    record Novo(@NotNull(message = "Escolha a sala.") Long salaId,
+    record Novo(@NotNull(message = "Escolha o lugar.") Long salaId,
                 @NotNull(message = "Diga o que deu problema.") Long categoriaId,
                 @NotBlank(message = "Conte o que aconteceu.") @Size(max = 2000, message = "O texto passou de 2000 letras.") String descricao,
-                @NotNull(message = "Diga se dá para usar a sala.") Boolean salaUtilizavel) {
+                @NotNull(message = "Diga se dá para usar.") Boolean salaUtilizavel) {
     }
 
     record PedidoDeAcao(@NotNull(message = "Escolha a ação.") Acao acao, int versao,

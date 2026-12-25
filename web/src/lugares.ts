@@ -1,7 +1,7 @@
-// Salas organizadas por bloco e andar: a ordem, os grupos e as listas criadas de uma vez.
-import { semAcento, type Sala } from './dominio';
+// Salas e setores organizados por bloco e andar: a ordem, os grupos e as listas criadas de uma vez.
+import { semAcento, type Sala, type TipoDeLugar } from './dominio';
 
-export interface SalaNova { nome: string; bloco: string; andar: string }
+export interface SalaNova { tipo: TipoDeLugar; nome: string; bloco: string; andar: string }
 export const MAX_SALAS = 1000;
 export const SEM_BLOCO = 'Sem bloco';
 
@@ -60,19 +60,23 @@ export function salasDaFaixa(f: Faixa): SalaNova[] {
   for (let i = 0; i < andares; i += 1) {
     const n = primeiro === null ? null : primeiro + i;
     const nomeAndar = i === 0 || n === null ? andar : n === 0 ? 'Térreo' : n < 0 ? `Subsolo ${-n}` : `${n}º andar`;
-    for (let k = de; k <= ate; k += 1) novas.push({ nome: limpo(`${f.nome} ${String(segue ? k + i * 100 : k).padStart(casas, '0')}`), bloco: limpo(f.bloco), andar: nomeAndar });
+    for (let k = de; k <= ate; k += 1) novas.push({ tipo: 'SALA', nome: limpo(`${f.nome} ${String(segue ? k + i * 100 : k).padStart(casas, '0')}`), bloco: limpo(f.bloco), andar: nomeAndar });
   }
   return novas;
 }
 
-/** Uma sala por linha: nome, bloco e andar, separados como vêm da planilha (tab), por ponto e vírgula ou por vírgula. */
-export function salasDaLista(texto: string, padrao: { bloco: string; andar: string }): SalaNova[] {
-  const linhas = texto.split(/\r?\n/).filter((l) => l.trim());
-  const separador = ['\t', ';', ','].find((s) => linhas.some((l) => l.includes(s))) ?? '\t';
+/**
+ * Um lugar por linha: nome, bloco e andar, separados como vêm da planilha (tab), por ponto e vírgula ou por vírgula.
+ * Nos setores a vírgula separa os nomes, porque é assim que se escreve: "Financeiro, RH, Compras".
+ */
+export function salasDaLista(texto: string, padrao: { bloco: string; andar: string }, tipo: TipoDeLugar = 'SALA'): SalaNova[] {
+  const setor = tipo === 'SETOR';
+  const linhas = texto.split(setor && !/[\t;]/.test(texto) ? /\r?\n|,/ : /\r?\n/).filter((l) => l.trim());
+  const separador = (setor ? ['\t', ';'] : ['\t', ';', ',']).find((s) => linhas.some((l) => l.includes(s))) ?? '\t';
   const celulas = linhas.map((l) => l.split(separador).map((c) => limpo(c.replace(/^\s*"(.*)"\s*$/, '$1'))));
-  // O título das colunas, quando vem junto, não é uma sala.
-  if (celulas[0] && /^(sala|salas|nome|nome da sala|local|ambiente)$/.test(semAcento(celulas[0][0] ?? ''))) celulas.shift();
-  return celulas.filter((c) => c[0]).map(([nome, bloco, andar]) => ({ nome: nome!, bloco: bloco || limpo(padrao.bloco), andar: nomeDoAndar(andar || padrao.andar) }));
+  // O título das colunas, quando vem junto, não é um lugar.
+  if (celulas[0] && /^(salas?|setor|setores|departamentos?|nome|nome da sala|nome do setor|local|ambiente)$/.test(semAcento(celulas[0][0] ?? ''))) celulas.shift();
+  return celulas.filter((c) => c[0]).map(([nome, bloco, andar]) => ({ tipo, nome: nome!, bloco: bloco || limpo(padrao.bloco), andar: nomeDoAndar(andar || padrao.andar) }));
 }
 
 /** Separa o que é novo do que já existe ou veio repetido na própria lista. */
@@ -81,4 +85,8 @@ export function conferir(novas: SalaNova[], existentes: Sala[]) {
   for (const n of novas) { const c = chaveDaSala(n); if (vistas.has(c)) repetidas += 1; else { vistas.add(c); criar.push(n); } }
   return { criar, repetidas };
 }
-export const contarSalas = (n: number) => `${n} ${n === 1 ? 'sala' : 'salas'}`;
+
+/** As palavras de cada tipo. Sem tipo, quando os dois aparecem juntos, é "lugar". */
+export const palavras = (tipo: TipoDeLugar | null) => (tipo === 'SALA' ? { um: 'sala', varios: 'salas', o: 'a' } : tipo === 'SETOR' ? { um: 'setor', varios: 'setores', o: 'o' } : { um: 'lugar', varios: 'lugares', o: 'o' });
+export const contar = (n: number, tipo: TipoDeLugar | null) => `${n} ${n === 1 ? palavras(tipo).um : palavras(tipo).varios}`;
+export const parado = (tipo: TipoDeLugar) => (tipo === 'SALA' ? 'Sala parada' : 'Setor parado');

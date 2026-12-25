@@ -65,7 +65,7 @@ class ChamadoService {
         if (!quem.daTI() && chamados.abertosPor(quem.id(), umaHoraAtras()) >= CHAMADOS_POR_HORA) {
             throw new Problema(HttpStatus.TOO_MANY_REQUESTS, "Você abriu muitos chamados agora. Espere um pouco ou fale com a TI.");
         }
-        var sala = salas.findById(salaId).filter(s -> s.isAtiva()).orElseThrow(() -> Problema.naoExiste("Essa sala não existe."));
+        var sala = salas.findById(salaId).filter(s -> s.isAtiva()).orElseThrow(() -> Problema.naoExiste("Esse lugar não existe."));
         var categoria = categorias.findById(categoriaId).filter(k -> k.isAtiva()).orElseThrow(() -> Problema.naoExiste("Esse tipo de problema não existe."));
         var autor = pessoa(quem);
         var agora = relogio.instant();

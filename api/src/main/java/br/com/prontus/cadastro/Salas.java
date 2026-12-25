@@ -16,10 +16,11 @@ public interface Salas extends JpaRepository<Sala, Long> {
     /** Cria todas em um comando só e pula as que já existem no mesmo lugar. Devolve quantas criou. */
     @Modifying
     @Query(nativeQuery = true, value = """
-            insert into sala (nome, local, andar)
-            select n, nullif(b, ''), nullif(a, '') from unnest(cast(:nomes as text[]), cast(:blocos as text[]), cast(:andares as text[])) as t (n, b, a)
+            insert into sala (tipo, nome, local, andar)
+            select t, n, nullif(b, ''), nullif(a, '')
+            from unnest(cast(:tipos as text[]), cast(:nomes as text[]), cast(:blocos as text[]), cast(:andares as text[])) as x (t, n, b, a)
             on conflict do nothing""")
-    int criar(String[] nomes, String[] blocos, String[] andares);
+    int criar(String[] tipos, String[] nomes, String[] blocos, String[] andares);
 
     @Query(nativeQuery = true, value = """
             select distinct s.nome from sala s join chamado c on c.sala_id = s.id

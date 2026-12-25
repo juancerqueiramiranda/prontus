@@ -1,5 +1,6 @@
 package br.com.prontus.chamado;
 
+import br.com.prontus.cadastro.TipoDeLugar;
 import br.com.prontus.cadastro.Usuario;
 
 import java.time.Instant;
@@ -17,7 +18,7 @@ final class Dados {
         }
     }
 
-    record Lugar(long id, String nome, String local) {
+    record Lugar(long id, TipoDeLugar tipo, String nome, String local) {
     }
 
     record Tipo(long id, String nome) {
@@ -26,7 +27,7 @@ final class Dados {
     record Resumo(long id, Lugar sala, Tipo categoria, Pessoa solicitante, Pessoa tecnico, String descricao, boolean salaUtilizavel,
                   Prioridade prioridade, Status status, Instant abertoEm, Instant prontoEm, Instant encerradoEm, int versao) {
         static Resumo de(Chamado c) {
-            return new Resumo(c.getId(), new Lugar(c.getSala().getId(), c.getSala().getNome(), c.getSala().getLocal()),
+            return new Resumo(c.getId(), new Lugar(c.getSala().getId(), c.getSala().getTipo(), c.getSala().getNome(), c.getSala().getLocal()),
                     new Tipo(c.getCategoria().getId(), c.getCategoria().getNome()), Pessoa.de(c.getSolicitante()), Pessoa.de(c.getTecnico()),
                     c.getDescricao(), c.isSalaUtilizavel(), c.getPrioridade(), c.getStatus(), c.getAbertoEm(), c.getProntoEm(), c.getEncerradoEm(), c.getVersao());
         }

@@ -6,7 +6,7 @@ const marina: Usuario = { id: 1, nome: 'Marina Alves', login: 'marina', perfil: 
 const teresa: Usuario = { ...marina, id: 5, nome: 'Teresa Lobo', login: 'teresa' };
 const rafael: Usuario = { ...marina, id: 2, nome: 'Rafael Dias', login: 'rafael', perfil: 'TECNICO' };
 const chamado = (status: Status, extra: Partial<Chamado> = {}): Chamado => ({
-  id: 1, sala: { id: 1, nome: 'Sala 7', local: null }, categoria: { id: 2, nome: 'Projetor' }, solicitante: marina, tecnico: null, descricao: 'x', salaUtilizavel: true,
+  id: 1, sala: { id: 1, tipo: 'SALA', nome: 'Sala 7', local: null }, categoria: { id: 2, nome: 'Projetor' }, solicitante: marina, tecnico: null, descricao: 'x', salaUtilizavel: true,
   prioridade: 'NORMAL', status, abertoEm: '2026-12-20T10:00:00Z', prontoEm: null, encerradoEm: null, versao: 0, comentarios: [], eventos: [], fotos: [], historicoSala: [], ...extra,
 });
 

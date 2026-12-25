@@ -28,7 +28,7 @@ export function Relatorios() {
       <div className="numeros">
         <div className="numero"><b>{r.mes}</b><span>chamados em 30 dias</span></div>
         <div className="numero"><b>{r.meio === null ? 'Sem dados' : duracao(r.meio)}</b><span>é o tempo em que metade fica pronta</span></div>
-        <div className="numero"><b>{r.parou}{r.parou > 0 && <Icone nome="alerta" t={22} />}</b><span>deixaram a sala sem uso em 30 dias</span></div>
+        <div className="numero"><b>{r.parou}{r.parou > 0 && <Icone nome="alerta" t={22} />}</b><span>pararam uma sala ou um setor em 30 dias</span></div>
       </div>
       <figure className="quadro">
         <figcaption>Chamados por semana<span>A última barra é a semana atual.</span></figcaption>
@@ -40,7 +40,7 @@ export function Relatorios() {
           ))}
         </div>
       </figure>
-      <div className="quadros"><Placar titulo="Salas com mais chamados" itens={r.salas} icone={() => 'porta'} /><Placar titulo="O que mais dá problema" itens={r.tipos} icone={iconeDaCategoria} /></div>
+      <div className="quadros"><Placar titulo="Onde mais tem chamado" itens={r.salas} icone={() => 'porta'} /><Placar titulo="O que mais dá problema" itens={r.tipos} icone={iconeDaCategoria} /></div>
     </section>
   );
 }

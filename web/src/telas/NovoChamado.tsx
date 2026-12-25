@@ -1,13 +1,13 @@
 import { Fragment, useRef, useState } from 'react';
 import { useCategorias, useChamados, useMudar, useSalas } from '../consultas';
 import { fonte } from '../dados';
-import { estaNaFila, haQuanto, semAcento } from '../dominio';
+import { estaNaFila, haQuanto, semAcento, type TipoDeLugar } from '../dominio';
 import { SEM_BLOCO, porLugar } from '../lugares';
 import { ir } from '../rota';
 import { tocarCampainha } from '../som';
 import { Botao, BotaoIcone, Janela, avisar } from '../ui/basicos';
 import { Icone, iconeDaCategoria } from '../ui/Icone';
-import { FiltroDeBloco, noBloco } from '../ui/FiltroDeBloco';
+import { FiltroDeBloco, FiltroDeTipo, noBloco } from '../ui/Filtros';
 import { CHEGADA, Sinal } from '../ui/Sinal';
 
 const MAX_FOTOS = 3;
@@ -23,14 +23,17 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
   const { data: salas = [] } = useSalas(); const { data: categorias = [] } = useCategorias(); const { data: chamados = [] } = useChamados();
   const [salaId, setSala] = useState<number | null>(salaInicial); const [categoriaId, setCategoria] = useState<number | null>(null);
   const [usa, setUsa] = useState<boolean | null>(null); const [descricao, setDescricao] = useState(''); const [fotos, setFotos] = useState<string[]>([]);
-  const [busca, setBusca] = useState(''); const [bloco, setBloco] = useState<string | null>(null); const [criado, setCriado] = useState<number | null>(null); const arquivo = useRef<HTMLInputElement>(null);
+  const [busca, setBusca] = useState(''); const [bloco, setBloco] = useState<string | null>(null); const [tipoEscolhido, setTipo] = useState<TipoDeLugar | null>(null); const [criado, setCriado] = useState<number | null>(null); const arquivo = useRef<HTMLInputElement>(null);
   const abrir = useMudar(fonte.abrir, (c) => { setCriado(c.id); tocarCampainha(CHEGADA); });
 
   const ativas = salas.filter((s) => s.ativa); const sala = ativas.find((s) => s.id === salaId); const categoria = categorias.find((k) => k.id === categoriaId);
-  const visiveis = ativas.filter((s) => noBloco(s, bloco) && semAcento(`${s.nome} ${s.local ?? ''}`).includes(semAcento(busca.trim())));
+  const tipo = tipoEscolhido ?? sala?.tipo ?? (ativas.some((s) => s.tipo === 'SALA') ? 'SALA' : 'SETOR'); const doTipo = ativas.filter((s) => s.tipo === tipo);
+  // A busca procura em tudo, salas e setores.
+  const visiveis = (busca.trim() ? ativas : doTipo).filter((s) => noBloco(s, bloco) && semAcento(`${s.nome} ${s.local ?? ''}`).includes(semAcento(busca.trim())));
   const muitas = ativas.length > 12;
+  const grupos = porLugar(visiveis); const semLugar = grupos.every((b) => !b.bloco && b.andares.every((a) => !a.andar));
   const jaAbertos = chamados.filter((c) => c.sala.id === salaId && estaNaFila(c));
-  const falta = !sala ? 'Escolha a sala' : !categoria ? 'Diga o que deu problema' : usa === null ? 'Diga se dá para usar a sala' : !descricao.trim() ? 'Conte o que aconteceu' : null;
+  const falta = !sala ? 'Escolha onde foi' : !categoria ? 'Diga o que deu problema' : usa === null ? sala.tipo === 'SALA' ? 'Diga se dá para usar a sala' : 'Diga se dá para trabalhar' : !descricao.trim() ? 'Conte o que aconteceu' : null;
 
   const escolherFotos = async (lista: FileList | null) => {
     try { const novas = await Promise.all([...(lista ?? [])].slice(0, MAX_FOTOS - fotos.length).map(encolher)); setFotos((f) => [...f, ...novas]); }
@@ -51,25 +54,26 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
       <div className="novo">
         <section>
           <h3>Onde?</h3>
-          {muitas && <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" aria-label="Procurar sala" /></div>}
-          <FiltroDeBloco salas={ativas} valor={bloco} aoMudar={setBloco} />
-          <div className="escolhas-sala" role="radiogroup" aria-label="Sala">
-            {porLugar(visiveis).flatMap((b) => b.andares.map((a) => (
+          {muitas && <div className="busca-curta"><Icone nome="buscar" t={18} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala ou setor" aria-label="Procurar sala ou setor" /></div>}
+          {!busca.trim() && <FiltroDeTipo salas={ativas} valor={tipo} aoMudar={(t) => { setTipo(t); setBloco(null); }} />}
+          <FiltroDeBloco salas={doTipo} valor={bloco} aoMudar={setBloco} />
+          <div className="escolhas-sala" role="radiogroup" aria-label="Onde">
+            {grupos.flatMap((b) => b.andares.map((a) => (
               <Fragment key={`${b.bloco}, ${a.andar}`}>
-                {muitas && <h4>{[b.bloco ?? SEM_BLOCO, a.andar].filter(Boolean).join(', ')}</h4>}
+                {muitas && !semLugar && <h4>{[b.bloco ?? SEM_BLOCO, a.andar].filter(Boolean).join(', ')}</h4>}
                 {a.salas.map((s) => <button key={s.id} type="button" role="radio" aria-checked={s.id === salaId} aria-label={s.local ? `${s.nome}, ${s.local}` : s.nome} onClick={() => setSala(s.id)}><strong>{s.nome}</strong>{!muitas && <span>{s.local}</span>}</button>)}
               </Fragment>
             )))}
           </div>
-          {jaAbertos.length > 0 && <p className="ja-aberto"><Icone nome="alerta" t={17} />Já tem chamado nessa sala: {jaAbertos.map((c) => `${c.categoria.nome.toLowerCase()} (há ${haQuanto(c.abertoEm)})`).join(', ')}.</p>}
+          {jaAbertos.length > 0 && <p className="ja-aberto"><Icone nome="alerta" t={17} />Já tem chamado {sala?.tipo === 'SETOR' ? 'nesse setor' : 'nessa sala'}: {jaAbertos.map((c) => `${c.categoria.nome.toLowerCase()} (há ${haQuanto(c.abertoEm)})`).join(', ')}.</p>}
           <h3>O que deu problema?</h3>
           <div className="escolhas-peca" role="radiogroup" aria-label="O que deu problema">
             {categorias.map((k) => <button key={k.id} type="button" role="radio" aria-checked={k.id === categoriaId} onClick={() => setCategoria(k.id)}><Icone nome={iconeDaCategoria(k.nome)} t={26} peso="duo" /><span>{k.nome}</span></button>)}
           </div>
         </section>
         <section>
-          <h3>Dá para usar a sala assim?</h3>
-          <div className="escolhas-uso" role="radiogroup" aria-label="Dá para usar a sala assim">
+          <h3>{sala?.tipo === 'SETOR' ? 'Dá para trabalhar assim?' : sala ? 'Dá para usar a sala assim?' : 'Dá para usar assim?'}</h3>
+          <div className="escolhas-uso" role="radiogroup" aria-label="Dá para usar assim">
             <button type="button" role="radio" aria-checked={usa === true} onClick={() => setUsa(true)}><Icone nome="pronto" t={22} /><strong>Dá</strong><span>Incomoda, mas funciona</span></button>
             <button type="button" role="radio" aria-checked={usa === false} className="uso-nao" onClick={() => setUsa(false)}><Icone nome="alerta" t={22} /><strong>Não dá</strong><span>Vai para o topo da fila</span></button>
           </div>
