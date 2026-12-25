@@ -1,10 +1,10 @@
 /*
-  O corpo do Prontus é cinza, como um aparelho de mesa. A cor é informação:
+  O corpo do Prontus é cinza, como um aparelho de mesa. O verde é a marca: a campainha,
+  o botão principal, o que está escolhido e o que ficou pronto. As outras cores são aviso:
     vermelho  a sala está parada
     amarelo   está esperando alguma coisa
     azul      tem alguém fazendo
-    verde     está pronto (e a logo, porque o nome é esse)
-  Se uma coisa não diz uma destas quatro, ela fica em cinza ou em tinta.
+  O resto fica em cinza ou em tinta, para o verde não tomar conta.
 */
 :root {
   --fundo: #eaebee;
@@ -16,11 +16,13 @@
   --tinta: #1a1b1f;
   --suave: #5c5f69;
 
-  --acao: #1f2025;
-  --acao-passa: #3a3c44;
+  --marca: #0f4232;
+  --campainha: #0f4232;
+  --verde: #14694a;
+  --acao: #0f4232;
+  --acao-passa: #1a5c47;
   --na-acao: #fff;
 
-  --marca: #0f4232;
   --pronto: #177a51;
   --pronto-passa: #126542;
   --pronto-texto: #11623f;
@@ -61,9 +63,11 @@
   --tinta: #f0f1f3;
   --suave: #a3a7b2;
 
-  --acao: #f0f1f3;
-  --acao-passa: #fff;
-  --na-acao: #17181b;
+  --campainha: #35a077;
+  --verde: #45b487;
+  --acao: #1a6d4d;
+  --acao-passa: #1f7d59;
+  --na-acao: #fff;
 
   --pronto: #46bd86;
   --pronto-passa: #5fd09c;

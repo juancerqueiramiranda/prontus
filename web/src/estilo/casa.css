@@ -1,4 +1,5 @@
 .abrindo { display: grid; place-content: center; justify-items: center; gap: 16px; height: 100%; color: var(--suave); }
+.abrindo .campainha { color: var(--campainha); }
 
 .casa { display: grid; grid-template-columns: 212px minmax(0, 1fr); height: 100dvh; padding: 10px 10px 10px 0; }
 .palco { min-width: 0; min-height: 0; animation: chegar .24s ease-out; }
@@ -21,6 +22,7 @@
 .lateral-menu > .gota-corpo { border-radius: var(--r2); background: var(--painel); box-shadow: var(--sombra); }
 .lateral-menu a { color: var(--suave); transition: color .2s; }
 .lateral-menu a:hover, .lateral-menu a[aria-current] { color: var(--tinta); }
+.lateral-menu a[aria-current] .icone { color: var(--verde); }
 .lateral-menu b, .barra-menu b {
   min-width: 21px;
   height: 21px;

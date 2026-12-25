@@ -54,7 +54,8 @@
 .coluna { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .coluna > span { flex: 1; display: flex; align-items: flex-end; justify-content: center; width: 100%; padding-top: 22px; border-bottom: 1px solid var(--borda); }
 .coluna i { position: relative; width: min(24px, 70%); border-radius: 4px 4px 0 0; background: var(--barra); transition: background .14s; }
-.coluna:last-child i, .coluna:hover i { background: var(--tinta); }
+.coluna:last-child i { background: var(--verde); }
+.coluna:not(:last-child):hover i { background: var(--suave); }
 .coluna i b { position: absolute; left: 50%; bottom: calc(100% + 5px); translate: -50% 0; font: 650 14px/1 var(--titulo); }
 .coluna small { height: 18px; color: var(--suave); font-size: 12px; }
 .placar { display: grid; gap: 14px; margin-top: 18px; }

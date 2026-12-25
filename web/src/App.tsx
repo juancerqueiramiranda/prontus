@@ -22,7 +22,7 @@ import { Campainha, Icone, type NomeIcone } from './ui/Icone';
 
 export function App() {
   const { data: eu, isPending, isError, refetch } = useQuery({ queryKey: ['eu'], queryFn: fonte.eu, retry: false });
-  if (isPending) return <div className="abrindo"><Campainha t={64} /></div>;
+  if (isPending) return <div className="abrindo" aria-busy="true"><Campainha t={64} /></div>;
   if (isError) return <div className="abrindo"><Campainha t={64} /><p>Não consegui falar com o servidor.</p><Botao onClick={() => void refetch()}>Tentar de novo</Botao></div>;
   return <>{eu ? <Sessao.Provider value={eu}><Casa eu={eu} /></Sessao.Provider> : <Entrar />}<Recados /></>;
 }

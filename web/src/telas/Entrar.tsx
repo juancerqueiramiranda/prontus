@@ -4,12 +4,7 @@ import { fonte } from '../dados';
 import { NOME_PERFIL, primeiroNome, type Perfil } from '../dominio';
 import { tocarCampainha } from '../som';
 import { Avatar, avisar, Botao, Campo } from '../ui/basicos';
-import { Campainha, Icone, type NomeIcone } from '../ui/Icone';
-import { CHEGADA, Sinal } from '../ui/Sinal';
-
-const CAMINHO: { nome: string; icone: NomeIcone; sit: string }[] = [
-  { nome: 'Aberto', icone: 'aberto', sit: 'sit-ABERTO' }, { nome: 'Em andamento', icone: 'andamento', sit: 'sit-EM_ANDAMENTO' }, { nome: 'Pronto', icone: 'pronto', sit: 'sit-PRONTO' },
-];
+import { MarcaGrande } from '../ui/MarcaGrande';
 
 const EXEMPLOS: { id: number; nome: string; login: string; perfil: Perfil; faz: string }[] = [
   { id: 1, nome: 'Marina Alves', login: 'marina', perfil: 'SOLICITANTE', faz: 'abre chamados' },
@@ -20,17 +15,12 @@ const EXEMPLOS: { id: number; nome: string; login: string; perfil: Perfil; faz: 
 export function Entrar() {
   const [toque, setToque] = useState(0); const [nova, setNova] = useState(false);
   const entrar = useMudar((d: { login: string; senha: string }) => fonte.entrar(d.login, d.senha));
-  const tocar = () => { tocarCampainha(CHEGADA); setToque((n) => n + 1); };
+  const tocar = () => { tocarCampainha(0.12); setToque((n) => n + 1); };
   return (
     <main className="entrar">
       <section className="entrar-marca">
-        <p className="marca"><span className="marca-selo"><Campainha t={21} /></span><span className="marca-nome">prontus</span></p>
-        <h1>Suporte de TI, <span>do chamado à solução.</span></h1>
-        {/* O aviso chega na TI uma vez ao abrir a página, sem som, e o caminho do chamado acende até ficar pronto. */}
-        <div className="entrar-cena" key={toque}>
-          <button type="button" className="entrar-sinal" onClick={tocar} aria-label="Tocar a campainha"><Sinal sala="Sala 7" problema="Projetor" /></button>
-          <ol className="entrar-caminho" aria-label="Por onde passa um chamado">{CAMINHO.map((c) => <li key={c.nome} className={c.sit}><Icone nome={c.icone} t={18} />{c.nome}</li>)}</ol>
-        </div>
+        <h1 className="so-leitor">Prontus</h1>
+        <button type="button" onClick={tocar} aria-label="Tocar a campainha"><MarcaGrande key={toque} tocando={toque > 0} /></button>
       </section>
       <section className="entrar-porta">
         <div>

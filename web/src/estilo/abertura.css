@@ -1,0 +1,22 @@
+/* ---------- A campainha com o nome embaixo ---------- */
+.marca-grande { --lado: clamp(150px, 24vmin, 236px); display: grid; justify-items: center; gap: calc(var(--lado) * .16); color: var(--campainha); }
+.marca-grande svg { width: var(--lado); height: auto; }
+.marca-grande b { display: flex; color: var(--tinta); font: 700 calc(var(--lado) * .33)/1 var(--titulo); letter-spacing: -.03em; }
+.marca-tocando b i { animation: saltar .5s ease-out; }
+@keyframes saltar {
+  0%, 100% { transform: none; }
+  35% { color: var(--campainha); transform: translateY(-.16em); }
+  70% { transform: translateY(.03em); }
+}
+
+/* ---------- Abertura ---------- */
+/* Antes de o programa carregar já está tudo verde, para a abertura não piscar. */
+.com-abertura:not([data-tema]) body { background: #0f4232; }
+.com-abertura .entrar .marca-grande { visibility: hidden; }
+.abertura { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--fundo); }
+.abertura canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.abertura > div { position: relative; }
+.abertura-pontos .marca-grande svg { opacity: 0; }
+.abertura .marca-grande b { transition: opacity .3s, translate .4s var(--calma); }
+.abertura-pontos .marca-grande b { opacity: 0; translate: 0 14px; }
+.abertura-sai { background: #0000; pointer-events: none; transition: background .26s ease-out; }
