@@ -1,11 +1,7 @@
-/*
-  O toque tem quatro tempos: o botão desce, o sino bate no fundo (é quando o som sai),
-  a cúpula balança até parar e as ondas saem para os lados. Vale para a campainha
-  pequena dos botões e para o sino grande de metal.
-*/
-.campainha, .sino { overflow: visible; }
-.campainha-botao, .campainha-sino, .sino-botao, .sino-cupula, .sino-ondas g { transform-box: fill-box; }
-.campainha-sino, .sino-cupula { transform-origin: 50% 100%; }
+/* Na campainha, o botão desce, ela bate (é quando o som sai) e a cúpula balança até parar. */
+.campainha { overflow: visible; }
+.campainha-botao, .campainha-sino { transform-box: fill-box; }
+.campainha-sino { transform-origin: 50% 100%; }
 .campainha-botao { transition: transform .14s var(--calma); }
 
 .com-campainha:hover .campainha:not(.tocando) .campainha-botao,
@@ -17,24 +13,10 @@
 .chamando .campainha-botao { animation: apertar .5s ease-out infinite; }
 .chamando .campainha-sino { animation: balancar .5s .06s ease-out infinite; }
 
-.sino-chao { fill: #14151a; opacity: .16; filter: blur(5px); }
-:root[data-tema="escuro"] .sino-chao { fill: #000; opacity: .5; }
-.sino-ondas { fill: none; stroke: var(--tinta); stroke-width: 6; stroke-linecap: round; }
-.sino-ondas g { opacity: 0; transform-origin: 50% 100%; }
-
-.sino.tocando .sino-botao { animation: apertar-sino .46s ease-out; }
-.sino.tocando .sino-cupula { animation: balancar .95s .12s ease-out; }
-.sino.tocando .sino-ondas g { animation: onda .8s ease-out both; }
-
 @keyframes apertar {
   0%, 100% { transform: none; }
   28% { transform: translateY(10px); }
   62% { transform: translateY(-2px); }
-}
-@keyframes apertar-sino {
-  0%, 100% { transform: none; }
-  26% { transform: translateY(24px); }
-  60% { transform: translateY(-4px); }
 }
 @keyframes balancar {
   0%, 100% { transform: none; }
@@ -43,9 +25,4 @@
   40% { transform: rotate(-2deg); }
   56% { transform: rotate(1.2deg); }
   74% { transform: rotate(-.6deg); }
-}
-@keyframes onda {
-  0% { opacity: 0; transform: scale(.9); }
-  25% { opacity: .55; }
-  100% { opacity: 0; transform: scale(1.12); }
 }

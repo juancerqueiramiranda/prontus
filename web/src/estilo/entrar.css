@@ -1,24 +1,20 @@
 .entrar { display: grid; grid-template-columns: 1.2fr 1fr; height: 100dvh; background: var(--painel); }
 
-/* A campainha em cima do balcão. A linha onde o fundo muda de cinza é a beirada dele. */
-.entrar-marca { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 36px 44px 0; background: var(--fundo); }
+.entrar-marca { display: flex; flex-direction: column; overflow: hidden; padding: 36px 44px; background: var(--fundo); }
 .entrar-marca h1 { max-width: 15ch; margin-top: clamp(28px, 7vh, 72px); font-size: clamp(36px, 4.1vw, 58px); font-weight: 700; letter-spacing: -.03em; line-height: 1.03; }
 .entrar-marca h1 span { display: block; }
-.balcao { display: grid; justify-items: center; margin: auto -44px 0; padding: 40px 44px 0; background: linear-gradient(#0000 calc(100% - 118px), var(--balcao) 0); --balcao: #d9dbe0; }
-:root[data-tema="escuro"] .balcao { --balcao: #1d1e23; }
-.entrar-sino { width: min(440px, 60%, 42vh); border-radius: 32px; transition: transform .16s var(--calma); }
-.entrar-sino:active { transform: translateY(2px); }
-.entrar-sino:hover .sino-botao { translate: 0 6px; }
-.entrar-sino .sino { width: 100%; height: auto; }
-.sino-botao { transition: translate .16s var(--calma); }
+.entrar-cena { display: grid; gap: 40px; max-width: 560px; margin-top: auto; }
+.entrar-sinal { --sinal-peca: var(--painel); border-radius: 36px; }
+.entrar-sinal .sinal { --lado: clamp(96px, 16vh, 136px); gap: 22px; }
+.entrar-sinal .sinal-fio i { width: 8px; height: 8px; }
 
-.balcao-caminho { display: flex; align-items: center; gap: 10px; height: 96px; font-weight: 550; font-size: 15px; }
-.balcao-caminho li { display: flex; align-items: center; gap: 7px; color: var(--sit-texto); animation: acender .5s ease-out backwards; }
-.balcao-caminho li .icone { color: var(--sit); }
-.balcao-caminho li + li::before { content: ""; width: 34px; height: 2px; margin-right: 3px; border-radius: 1px; background: currentColor; opacity: .35; }
-.balcao-caminho li:nth-child(1) { animation-delay: .3s; }
-.balcao-caminho li:nth-child(2) { animation-delay: .85s; }
-.balcao-caminho li:nth-child(3) { animation-delay: 1.4s; }
+.entrar-caminho { display: flex; align-items: center; gap: 10px; font-weight: 550; font-size: 15px; }
+.entrar-caminho li { display: flex; align-items: center; gap: 7px; color: var(--sit-texto); animation: acender .5s ease-out backwards; }
+.entrar-caminho li .icone { color: var(--sit); }
+.entrar-caminho li + li::before { content: ""; width: 34px; height: 2px; margin-right: 3px; border-radius: 1px; background: currentColor; opacity: .35; }
+.entrar-caminho li:nth-child(1) { animation-delay: .8s; }
+.entrar-caminho li:nth-child(2) { animation-delay: 1.3s; }
+.entrar-caminho li:nth-child(3) { animation-delay: 1.8s; }
 @keyframes acender { from { color: var(--suave); opacity: .35; filter: grayscale(1); } }
 
 .entrar-porta { display: grid; place-items: center; overflow: auto; padding: 24px; }

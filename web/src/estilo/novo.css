@@ -31,29 +31,12 @@
 .novo-pe .botao { min-width: 186px; }
 .novo-pe .chamando { background: var(--acao); color: var(--na-acao); }
 
-/* ---------- Chamado aberto: o sino toca e a comanda sai ---------- */
-.aberto { display: grid; justify-items: center; padding: 60px 24px 24px; background: var(--fundo); }
-.aberto-sino { position: relative; z-index: 1; width: 236px; border-radius: 24px; }
-.aberto-sino .sino { width: 100%; height: auto; }
-.comanda-saida { width: 236px; margin-top: -18px; padding: 0 14px 22px; overflow: hidden; }
-.comanda {
-  padding: 36px 16px 26px;
-  background: #fff;
-  color: #1a1b1f;
-  text-align: center;
-  /* A borda picotada, como a de um papel arrancado da máquina. */
-  mask: conic-gradient(from -45deg at 50% calc(100% - 1px), #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 12px 100% repeat-x;
-  animation: imprimir .78s .42s cubic-bezier(.2, .7, .2, 1) both;
-}
-.comanda h2 { font-size: 26px; font-weight: 700; }
-.comanda p { margin-top: 3px; color: #5c5f69; }
-.comanda span { display: block; margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cdd0d7; font-weight: 550; font-size: 13.5px; }
-.comanda .comanda-parada { color: #a32a14; }
-.aberto-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 12px; }
-.aberto-pe .botao-suave { background: var(--painel); }
-@keyframes imprimir {
-  0% { transform: translateY(-100%); }
-  34% { transform: translateY(-62%); }
-  46% { transform: translateY(-60%); }
-  100% { transform: none; }
-}
+/* ---------- Chamado aberto: o texto entra quando o aviso chega na TI ---------- */
+.aberto { display: grid; justify-items: center; padding: 44px 24px 24px; text-align: center; }
+.aberto-sinal { width: min(330px, 100%); border-radius: 24px; }
+.aberto h2 { margin-top: 26px; font-size: 27px; font-weight: 700; letter-spacing: -.02em; }
+.aberto > p { margin-top: 4px; color: var(--suave); }
+.aberto > .aberto-parada { margin-top: 10px; color: var(--parada-texto); font-weight: 550; }
+.aberto h2, .aberto > p { animation: surgir .4s .8s var(--calma) backwards; }
+.aberto-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 28px; }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } }

@@ -5,11 +5,10 @@ import { estaNaFila, haQuanto, semAcento } from '../dominio';
 import { ir } from '../rota';
 import { tocarCampainha } from '../som';
 import { Botao, BotaoIcone, Janela, avisar } from '../ui/basicos';
-import { Icone, Sino, iconeDaCategoria } from '../ui/Icone';
+import { Icone, iconeDaCategoria } from '../ui/Icone';
+import { CHEGADA, Sinal } from '../ui/Sinal';
 
 const MAX_FOTOS = 3;
-/** Segundos até o botão do sino chegar embaixo na animação: o som sai junto com a batida. */
-const BATIDA = 0.12;
 /** Reduz a foto antes de guardar: a do celular costuma ter vários megas. */
 async function encolher(arquivo: File): Promise<string> {
   const img = await createImageBitmap(arquivo); const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
@@ -23,7 +22,7 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
   const [salaId, setSala] = useState<number | null>(salaInicial); const [categoriaId, setCategoria] = useState<number | null>(null);
   const [usa, setUsa] = useState<boolean | null>(null); const [descricao, setDescricao] = useState(''); const [fotos, setFotos] = useState<string[]>([]);
   const [busca, setBusca] = useState(''); const [criado, setCriado] = useState<number | null>(null); const arquivo = useRef<HTMLInputElement>(null);
-  const abrir = useMudar(fonte.abrir, (c) => { setCriado(c.id); tocarCampainha(BATIDA); });
+  const abrir = useMudar(fonte.abrir, (c) => { setCriado(c.id); tocarCampainha(CHEGADA); });
 
   const ativas = salas.filter((s) => s.ativa); const sala = ativas.find((s) => s.id === salaId); const categoria = categorias.find((k) => k.id === categoriaId);
   const visiveis = busca ? ativas.filter((s) => semAcento(`${s.nome} ${s.local ?? ''}`).includes(semAcento(busca))) : ativas;
@@ -81,18 +80,14 @@ export function NovoChamado({ salaInicial, aoFechar }: { salaInicial: number | n
   );
 }
 
-/** O sino toca e a comanda do chamado sai por baixo dele. */
 function Aberto({ numero, sala, problema, parada, aoAcompanhar, aoFechar }: { numero: number; sala: string; problema: string; parada: boolean; aoAcompanhar: () => void; aoFechar: () => void }) {
   const [toque, setToque] = useState(0);
   return (
     <div className="aberto">
-      <button type="button" className="aberto-sino" aria-label="Tocar a campainha de novo" onClick={() => { tocarCampainha(BATIDA); setToque((n) => n + 1); }}><Sino key={toque} tocando /></button>
-      <div className="comanda-saida">
-        <div className="comanda">
-          <h2>Chamado {numero}</h2><p>{sala}, {problema.toLowerCase()}</p>
-          <span className={parada ? 'comanda-parada' : ''}>{parada ? 'Vai para o topo da fila' : 'Na fila da TI'}</span>
-        </div>
-      </div>
+      <button type="button" className="aberto-sinal" aria-label="Tocar a campainha de novo" onClick={() => { tocarCampainha(CHEGADA); setToque((n) => n + 1); }}><Sinal key={toque} sala={sala} problema={problema} parada={parada} /></button>
+      <h2>A TI recebeu seu chamado</h2>
+      <p>Chamado {numero}, {problema.toLowerCase()}</p>
+      {parada && <p className="aberto-parada">Vai para o topo da fila</p>}
       <div className="aberto-pe"><Botao tipo="suave" grande onClick={aoFechar}>Fechar</Botao><Botao grande autoFocus onClick={aoAcompanhar}>Acompanhar</Botao></div>
     </div>
   );

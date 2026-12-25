@@ -1,0 +1,30 @@
+/*
+  O aviso que sai da sala e chega na TI. Os pontos do fio acendem um por um até .68s.
+  Nessa hora o quadrado da TI acende, a campainha é apertada e o som sai.
+*/
+.sinal { --lado: 84px; display: grid; grid-template-columns: var(--lado) 1fr var(--lado); gap: 14px; width: 100%; }
+.sinal-ponta { display: grid; justify-items: center; gap: 10px; }
+.sinal-ponta b { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.sinal-peca { position: relative; display: grid; place-items: center; width: var(--lado); height: var(--lado); border-radius: calc(var(--lado) * .28); background: var(--sinal-peca, var(--caixa)); }
+.sinal-peca svg { width: 42%; height: auto; }
+.sinal-parada { background: var(--parada-fundo); color: var(--parada-texto); }
+
+.sinal-fio { display: flex; justify-content: space-between; align-items: center; height: var(--lado); }
+.sinal-fio i { width: 6px; height: 6px; border-radius: 50%; background: var(--tinta); animation: passar .5s ease-out backwards; }
+
+.sinal-ti { background: var(--acao); color: var(--na-acao); animation: acordar .3s .68s ease-out backwards, pulo .5s .7s var(--calma); }
+.sinal-ti svg { width: 46%; }
+.sinal-ti::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--acao); opacity: 0; animation: eco .9s .74s ease-out; }
+.sinal-ti .campainha-botao { animation-delay: .68s; }
+.sinal-ti .campainha-sino { animation-delay: .78s; }
+
+@keyframes passar {
+  0% { background: var(--borda); transform: none; }
+  45% { background: var(--tinta); transform: scale(1.9); }
+}
+@keyframes acordar { from { background: var(--sinal-peca, var(--caixa)); color: var(--barra); } }
+@keyframes pulo { 35% { transform: scale(1.07); } }
+@keyframes eco {
+  0% { opacity: .5; }
+  100% { opacity: 0; transform: scale(1.4); }
+}
